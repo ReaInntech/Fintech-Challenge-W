@@ -304,7 +304,7 @@ sequenceDiagram
    - AWS RDS PostgreSQL (`db.t4g.micro` / Free Tier eligible, `postgres 16`, 20 GB gp2/gp3).
    - Publicly accessible with Security Group restricted to port `5432` and RDS parameter `rds.force_ssl = 1` + auto-generated Secrets Manager password (enables Lambda outside VPC → **$0 NAT Gateway** and direct HTTPS outbound to the Sandbox Payment Gateway).
 2. **`BackendStack`**:
-   - AWS Lambda (`Node.js 20`, bundled NestJS + Prisma Linux engine binary) exposed via **HTTP API Gateway (v2)** over HTTPS.
+   - AWS Lambda (`Node.js 22`, bundled NestJS + Prisma Linux engine binary) exposed via **HTTP API Gateway (v2)** over HTTPS.
    - Environment variables injected securely from deployment env / SSM / Secrets Manager (`DATABASE_URL` with `sslmode=require`, `PAYMENT_GATEWAY_*`, `CORS_ALLOWED_ORIGINS`).
 3. **`FrontendStack`**:
    - Private S3 bucket (`BlockPublicAccess.BLOCK_ALL`) hosting built Vite SPA assets.
@@ -343,10 +343,13 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M0 — Monorepo Foundation & Local Database
 - **Branch:** `chore/monorepo-setup`
+- **Spec:** `docs/specs/m0-monorepo-setup.md`
 - **Mini-tasks (Commits):**
   - [x] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (ignore `.env*`, `node_modules`, build/coverage outputs, CDK staging)
-  - [ ] `M0.2` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
-- **Verification Gate:** Clean `git status`, `.gitignore` blocks `.env*`, local PostgreSQL container boots cleanly.
+  - [x] `M0.2` — `docs(sdd): add technical decisions log and M0 milestone spec` (`docs/decisions.md`, `docs/specs/m0-monorepo-setup.md`, updated SDD workflow)
+  - [ ] `M0.3` — `chore(repo): add Node 22 .nvmrc and root .editorconfig`
+  - [ ] `M0.4` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
+- **Verification Gate:** Clean `git status`, `.gitignore` blocks `.env*`, `.nvmrc` = `22`, `.editorconfig` present, local PostgreSQL container boots healthy.
 
 ### M1 — Backend Domain Core, ROP & Prisma Persistence
 - **Branch:** `feat/backend-domain-prisma`
