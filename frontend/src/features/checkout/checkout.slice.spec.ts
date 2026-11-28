@@ -134,4 +134,22 @@ describe('Redux Store & Slices', () => {
     expect(store.getState().checkout.customerDelivery.email).toBe('');
     expect(window.localStorage.getItem('checkout_app_state_v1')).toBeNull();
   });
+
+  it('clamps non-positive quantities to 1 and preserves step when clearing checkout error', () => {
+    const store = createAppStore();
+
+    store.dispatch(startCheckoutForProduct({ productId: 'p-1', quantity: 0 }));
+    expect(store.getState().checkout.quantity).toBe(1);
+
+    store.dispatch(setQuantity(-3));
+    expect(store.getState().checkout.quantity).toBe(1);
+
+    store.dispatch(setCheckoutError('Temporary error'));
+    expect(store.getState().checkout.step).toBe('PAYMENT_MODAL');
+    expect(store.getState().checkout.error).toBe('Temporary error');
+
+    store.dispatch(setCheckoutError(null));
+    expect(store.getState().checkout.step).toBe('PAYMENT_MODAL');
+    expect(store.getState().checkout.error).toBeNull();
+  });
 });
