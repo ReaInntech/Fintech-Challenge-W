@@ -1,0 +1,424 @@
+# Implementation Plan
+
+> **Status:** Active — Milestone & Commit Execution Plan  
+> **Source of Truth:** `.agent/rules/requirements.md`
+
+---
+
+## 1. Goal & Scope
+
+Build, test, and deploy a full-stack e-commerce checkout onboarding application that executes a 5-step credit card payment workflow against an external Sandbox Payment Gateway, atomically updates inventory, records deliveries, recovers gracefully from browser refreshes, and meets >80% Jest coverage and OWASP security baselines.
+
+### In Scope
+- **Monorepo** (`backend/`, `frontend/`, `infra/`, `docs/`, `docker-compose.yml`) synced with `origin/main`.
+- **Backend REST API** (NestJS, TypeScript, Hexagonal Architecture, Railway Oriented Programming, Prisma + PostgreSQL, Swagger `/api/docs`, Postman collection, Jest >80%).
+- **Frontend SPA** (React, TypeScript, Vite, Redux Toolkit, Atomic Design, BEM CSS + Tailwind tokens, Storybook, mobile-first ≥ 375×667 px, `localStorage` refresh resilience without PAN/CVC, Jest >80%).
+- **Sandbox Payment Gateway Integration** (direct Frontend card tokenization, Backend merchant acceptance lookup, SHA-256 integrity signature, transaction execution, bounded status polling, `GET` status sync, verified webhook endpoint).
+- **AWS Infrastructure as Code** (`infra/` with AWS CDK TypeScript: S3 + CloudFront, Lambda + HTTP API Gateway, RDS PostgreSQL Free Tier with mandatory TLS and $0 NAT topology).
+- **Spanish `README.md`** containing architecture overview, ER data model diagram, Swagger & Postman links, Jest coverage results, live AWS URLs, and setup instructions.
+
+### Out of Scope
+- User authentication / login / registration accounts (guest checkout onboarding only).
+- Product creation/editing admin panel (products are seeded via Prisma seed script).
+- Real-money / production payment gateway processing (Sandbox UAT only).
+- Multi-currency conversion or shopping cart with multiple distinct products per transaction (single product with selectable quantity `1..stock` per checkout).
+
+---
+
+## 2. Repository & Monorepo Structure
+
+```text
+Fintech-Challenge-W/
+├── .agent/
+│   └── rules/
+│       ├── requirements.md
+│       └── sdd.md
+├── docs/
+│   ├── plan.md
+│   └── postman_collection.json
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   ├── migrations/
+│   │   └── seed.ts
+│   ├── src/
+│   │   ├── shared/
+│   │   │   └── rop/                 # Result<T, E>, DomainError, railway helpers
+│   │   ├── domain/
+│   │   │   ├── entities/            # Product, Customer, Transaction, Delivery
+│   │   │   ├── value-objects/       # MoneyCents, TransactionStatus, DeliveryAddress
+│   │   │   └── errors/              # Explicit domain error types
+│   │   ├── application/
+│   │   │   ├── ports/
+│   │   │   │   ├── inbound/         # Use case interfaces
+│   │   │   │   └── outbound/        # Repositories, PaymentGatewayPort, Clock/Id ports
+│   │   │   └── use-cases/           # ROP pipelines (Products, Customers, Transactions, Deliveries, Webhook)
+│   │   ├── infrastructure/
+│   │   │   ├── config/              # Env validation & fee constants
+│   │   │   ├── persistence/prisma/  # PrismaService + Repository Adapters
+│   │   │   ├── payment-gateway/     # HTTP adapter (integrity hash, transactions, polling, webhook verification)
+│   │   │   └── http/
+│   │   │       ├── controllers/     # Thin REST controllers (zero business logic)
+│   │   │       ├── dto/             # class-validator DTOs + Swagger decorators
+│   │   │       └── mappers/         # Result -> HTTP response / status code mapper
+│   │   ├── app.module.ts
+│   │   ├── main.ts                  # Local NestJS bootstrap + Helmet + Swagger
+│   │   └── lambda.ts                # AWS Lambda HTTP adapter entrypoint
+│   ├── test/
+│   ├── .env.example
+│   ├── jest.config.ts
+│   └── package.json
+├── frontend/
+│   ├── .storybook/                  # Storybook config + iPhone SE 375x667 viewport preset
+│   ├── src/
+│   │   ├── app/                     # Redux store, typed hooks, persistence middleware
+│   │   ├── features/
+│   │   │   ├── products/            # productsSlice + async thunks
+│   │   │   ├── checkout/            # checkoutSlice (step, delivery, cardMeta, transaction)
+│   │   │   └── payment/             # API clients (Backend API + Payment Gateway Tokenizer)
+│   │   ├── components/
+│   │   │   ├── atoms/               # Button, Input, Badge, Spinner, CardBrandLogo, PriceTag
+│   │   │   ├── molecules/           # QuantitySelector, ProductCard, CostRow, FormField, StepIndicator
+│   │   │   ├── organisms/           # ProductGrid, CheckoutModal, PaymentSummaryBackdrop, TransactionResultCard
+│   │   │   ├── templates/           # StoreLayoutTemplate
+│   │   │   └── pages/               # StorefrontPage
+│   │   ├── utils/                   # Luhn validator, card brand detector, COP formatter, localStorage guard
+│   │   ├── styles/                  # Tailwind base/tokens + shared CSS variables
+│   │   └── main.tsx
+│   ├── .env.example
+│   ├── jest.config.ts
+│   └── package.json
+├── infra/
+│   ├── bin/app.ts
+│   ├── lib/
+│   │   ├── database-stack.ts        # RDS PostgreSQL Free Tier (TLS enforced)
+│   │   ├── backend-stack.ts         # Lambda (NestJS) + HTTP API Gateway (HTTPS)
+│   │   └── frontend-stack.ts        # S3 private bucket + CloudFront + Security Headers Policy
+│   ├── cdk.json
+│   └── package.json
+├── docker-compose.yml               # Local PostgreSQL 16
+├── .gitignore
+├── LICENSE
+└── README.md                        # Spanish documentation (deliverable)
+```
+
+---
+
+## 3. Data Model (PostgreSQL + Prisma)
+
+All monetary amounts are stored as **integers in COP cents** (`amount_in_cents`) to eliminate floating-point precision bugs and match the Payment Gateway contract.
+
+### Entities & Relationships
+
+```mermaid
+erDiagram
+    PRODUCT ||--o{ TRANSACTION : "purchased in"
+    CUSTOMER ||--o{ TRANSACTION : "initiates"
+    CUSTOMER ||--o{ DELIVERY : "receives"
+    TRANSACTION ||--o| DELIVERY : "fulfills"
+
+    PRODUCT {
+        uuid id PK
+        string sku UK
+        string name
+        text description
+        int priceInCents
+        string imageUrl
+        int stock
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    CUSTOMER {
+        uuid id PK
+        string fullName
+        string email UK
+        string phone
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    TRANSACTION {
+        uuid id PK
+        string reference UK
+        uuid productId FK
+        uuid customerId FK
+        int quantity
+        int productAmountInCents
+        int baseFeeInCents
+        int deliveryFeeInCents
+        int totalAmountInCents
+        string currency
+        enum status "PENDING | APPROVED | DECLINED | ERROR | VOIDED"
+        string gatewayTransactionId UK "nullable"
+        string gatewayStatusMessage "nullable"
+        string cardBrand "nullable (VISA | MASTERCARD)"
+        string cardLastFour "nullable"
+        int installments "default 1"
+        string shippingAddress
+        string shippingCity
+        string shippingRegion
+        string shippingPostalCode
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    DELIVERY {
+        uuid id PK
+        uuid transactionId FK, UK
+        uuid customerId FK
+        uuid productId FK
+        int quantity
+        string address
+        string city
+        string region
+        string postalCode
+        enum status "ASSIGNED | IN_TRANSIT | DELIVERED"
+        string trackingCode UK
+        datetime createdAt
+        datetime updatedAt
+    }
+```
+
+### Critical Data Integrity Rules
+1. **Atomic Stock Decrement (Prevent Overselling):** On `APPROVED`, execute inside a Prisma interactive `$transaction`:
+   - Conditional update: `UPDATE products SET stock = stock - :qty WHERE id = :productId AND stock >= :qty`.
+   - If `count === 0`, mark discrepancy/conflict cleanly without allowing negative stock.
+   - Guard idempotency: only decrement stock & create `Delivery` when transitioning from `PENDING` → `APPROVED` (never double-decrement on repeated polling or duplicate webhook events).
+2. **Zero Sensitive Card Persistence:** `Transaction` stores ONLY `cardBrand`, `cardLastFour`, `installments`, and `gatewayTransactionId`. Never PAN, expiration, or CVC.
+3. **Seeded Products:** 5 realistic tech/lifestyle products in COP (e.g., Mechanical Keyboard, Wireless Headphones, Smart Watch, Ergonomic Mouse, USB-C Dock) with stock ranging from `3` to `15` units (plus 1 low-stock item to easily test stock exhaustion).
+
+---
+
+## 4. Backend Architecture (Hexagonal + ROP)
+
+### Railway Oriented Programming (`src/shared/rop/`)
+- `Result<T, E>` discriminated union: `Ok<T>` | `Err<E>`.
+- Combinators: `ok(value)`, `err(error)`, `andThen(fn)`, `andThenAsync(fn)`, `map(fn)`, `match({ ok, err })`.
+- Typed `DomainError` hierarchy mapped deterministically in the HTTP layer:
+  - `NotFoundError` → `404`
+  - `ValidationError` → `400`
+  - `InsufficientStockError` / `InvalidStateTransitionError` / `ConflictError` → `409`
+  - `PaymentGatewayError` → `502` / `504`
+
+### REST API Endpoints
+
+| Method | Path | Purpose | Status Codes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Health check (API + DB connectivity) | `200`, `503` |
+| `GET` | `/api/products` | List all products with live stock & fee config | `200` |
+| `GET` | `/api/products/:id` | Get single product detail & stock | `200`, `404` |
+| `GET` | `/api/customers` | List customers (or filter by `?email=`) | `200` |
+| `GET` | `/api/customers/:id` | Get customer with transactions & deliveries | `200`, `404` |
+| `GET` | `/api/transactions/config` | Return non-sensitive checkout config (base fee, delivery fee, currency, gateway merchant acceptance token & terms URL) | `200`, `502` |
+| `POST` | `/api/transactions` | **Step 4.1:** Validate product & stock, upsert customer, compute authoritative fees/total, create `PENDING` transaction, return transaction + unique `reference` | `201`, `400`, `404`, `409` |
+| `POST` | `/api/transactions/:id/pay` | **Step 4.2 & 4.3:** Guard `PENDING` state, compute SHA-256 integrity signature, call Payment Gateway Sandbox (`POST /transactions`), poll until settled (bounded backoff), update transaction, and if `APPROVED` atomically decrement stock + create `Delivery` | `200`, `400`, `404`, `409`, `502` |
+| `GET` | `/api/transactions/:id` | Fetch transaction (if still `PENDING` with `gatewayTransactionId`, sync latest status from gateway and apply settlement idempotently) | `200`, `404` |
+| `GET` | `/api/deliveries` | List deliveries (filterable by `?customerId=` or `?transactionId=`) | `200` |
+| `GET` | `/api/deliveries/:id` | Get delivery record by ID | `200`, `404` |
+| `POST` | `/api/webhooks/payment` | Receive async Payment Gateway event notifications, verify SHA-256 checksum with `PAYMENT_GATEWAY_EVENTS_SECRET`, idempotently settle transaction + stock + delivery | `200`, `400`, `401` |
+
+### Payment Gateway Settlement Sequence
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant FE as Frontend SPA (React + Redux)
+    participant GW as Payment Gateway (Sandbox)
+    participant BE as Backend API (NestJS + Prisma)
+
+    FE->>BE: GET /api/products & GET /api/transactions/config
+    BE->>GW: GET /merchants/:publicKey (acceptance token)
+    BE-->>FE: Products + fees + acceptanceToken & termsUrl
+
+    User->>FE: Fill Card + Delivery Modal & Review Summary Backdrop
+    User->>FE: Click "Pay"
+    FE->>GW: POST /tokens/cards (Public Key, card data)
+    GW-->>FE: cardToken (tok_...)
+
+    FE->>BE: POST /api/transactions (productId, qty, customer, delivery)
+    BE-->>FE: 201 Created (transactionId, reference, PENDING, authoritative totals)
+
+    FE->>BE: POST /api/transactions/:id/pay (cardToken, acceptanceToken, installments, cardMeta)
+    BE->>BE: Compute SHA-256(reference + totalCents + "COP" + integritySecret)
+    BE->>GW: POST /transactions (Private Key + cardToken + signature)
+    GW-->>BE: gatewayTransactionId (PENDING/APPROVED/DECLINED)
+    loop Bounded Poll (max ~10s while PENDING)
+        BE->>GW: GET /transactions/:gatewayTransactionId
+        GW-->>BE: Final Status (APPROVED / DECLINED / ERROR)
+    end
+    alt APPROVED
+        BE->>BE: Prisma $transaction: update Transaction + atomic stock decrement + create Delivery
+    else DECLINED / ERROR
+        BE->>BE: Update Transaction status + gatewayStatusMessage
+    end
+    BE-->>FE: 200 OK (final transaction + delivery if approved)
+    FE->>User: Show Final Status -> Return to Product Page (fresh stock)
+```
+
+### Pricing & Fee Rules (Server-Authoritative)
+- Currency: `COP` (integer cents).
+- `productAmountInCents = product.priceInCents * quantity`
+- `baseFeeInCents = 300000` (COP $3,000 — always applied, configurable via env)
+- `deliveryFeeInCents = 1200000` (COP $12,000 — configurable via env)
+- `totalAmountInCents = productAmountInCents + baseFeeInCents + deliveryFeeInCents`
+
+### Security & OWASP Controls
+- `helmet()` with explicit CSP, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- Strict CORS origin allowlist via `CORS_ALLOWED_ORIGINS`.
+- Rate limiting via `@nestjs/throttler` (tighter limits on `POST /api/transactions` and `POST /api/transactions/:id/pay`).
+- Global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`.
+- No raw card data logging; structured logger redacting sensitive headers/fields.
+
+---
+
+## 5. Frontend Architecture (React + Redux Toolkit + Atomic Design + BEM + Storybook)
+
+### 5-Step UI State Machine (`checkoutSlice`)
+- `step`: `'PRODUCT_CATALOG' | 'PAYMENT_MODAL' | 'PAYMENT_SUMMARY' | 'PROCESSING' | 'FINAL_STATUS'`
+- Persisted safely to `localStorage` (schema-versioned key `checkout_app_state_v1`):
+  - `selectedProductId`, `quantity`
+  - `step` (if refreshed during `PAYMENT_SUMMARY` without an in-memory card, gracefully prompt user to re-enter card CVC/number while keeping all customer & delivery fields intact — because PAN/CVC are NEVER saved to `localStorage`!)
+  - `customerDelivery` (fullName, email, phone, address, city, region, postalCode)
+  - `activeTransactionId` & `activeTransactionReference` (if refreshed during `PROCESSING` or `FINAL_STATUS`, automatically resumes by calling `GET /api/transactions/:id`!)
+- **Strict Security Rule:** Card number, expiry, and CVC live ONLY in ephemeral component/ref memory during modal → summary submission and are wiped immediately after tokenization.
+
+### Atomic Design + BEM CSS + Tailwind Tokens
+- **CSS Convention:** Each component defines semantic **BEM** classes (`.product-card`, `.product-card__stock--low`, `.checkout-modal__field`, `.payment-backdrop__sheet--expanded`) in colocated `.css` files using Flexbox/CSS Grid and shared CSS custom properties + Tailwind base/theme tokens.
+- **Component Hierarchy:**
+  - **Atoms:** `Button`, `Input`, `Badge`, `Spinner`, `CardBrandLogo` (Visa / MasterCard SVG detection), `PriceTag`
+  - **Molecules:** `FormField`, `QuantitySelector`, `ProductCard`, `CostBreakdownRow`, `StepIndicator`
+  - **Organisms:** `ProductGrid`, `CreditCardDeliveryModal`, `PaymentSummaryBackdrop` (Material 2 Backdrop pattern: back layer with product/delivery context + front elevated sheet with cost breakdown & Pay CTA), `TransactionStatusPanel`
+  - **Templates:** `StorefrontTemplate`
+  - **Pages:** `StorefrontPage`
+- **Storybook (`.storybook/`):**
+  - Configured with `@storybook/react-vite` and default viewport presets including **iPhone SE (2020) — 375 × 667 px**.
+  - Stories for every Atom, Molecule, and Organism covering normal, validation error, loading, out-of-stock, Visa/MasterCard detected, and approved/declined states.
+- **Mobile-First Verification:** Tested at `375 × 667` (iPhone SE 2020), tablet (`768 × 1024`), and desktop (`1280 × 800`) with zero horizontal overflow.
+
+---
+
+## 6. Cloud Infrastructure (AWS CDK TypeScript — `infra/`)
+
+1. **`DatabaseStack`**:
+   - AWS RDS PostgreSQL (`db.t4g.micro` / Free Tier eligible, `postgres 16`, 20 GB gp2/gp3).
+   - Publicly accessible with Security Group restricted to port `5432` and RDS parameter `rds.force_ssl = 1` + auto-generated Secrets Manager password (enables Lambda outside VPC → **$0 NAT Gateway** and direct HTTPS outbound to the Sandbox Payment Gateway).
+2. **`BackendStack`**:
+   - AWS Lambda (`Node.js 20`, bundled NestJS + Prisma Linux engine binary) exposed via **HTTP API Gateway (v2)** over HTTPS.
+   - Environment variables injected securely from deployment env / SSM / Secrets Manager (`DATABASE_URL` with `sslmode=require`, `PAYMENT_GATEWAY_*`, `CORS_ALLOWED_ORIGINS`).
+3. **`FrontendStack`**:
+   - Private S3 bucket (`BlockPublicAccess.BLOCK_ALL`) hosting built Vite SPA assets.
+   - CloudFront Distribution (Origin Access Control, HTTPS redirect, custom error response `403/404 -> /index.html`, CloudFront **ResponseHeadersPolicy** enforcing HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy).
+
+---
+
+## 7. Verifiable Acceptance Criteria
+
+1. **End-to-End 5-Step Flow:** User selects a product + quantity, completes validated credit card (Visa/MasterCard logo detected) + delivery modal, reviews Material Backdrop cost summary, completes Sandbox Payment Gateway transaction, sees final status (both `APPROVED` and `DECLINED` test flows verified), and returns to product catalog with updated stock.
+2. **Refresh Resilience:** Refreshing at Step 2, Step 3, Step 4 (`PROCESSING`/`FINAL_STATUS`) recovers progress cleanly from `localStorage` + `GET /api/transactions/:id` without ever storing PAN or CVC in `localStorage`.
+3. **Architecture Compliance:**
+   - Backend controllers contain zero business logic; Domain, Application (Use Cases + ROP `Result`), and Infrastructure adapters are strictly separated.
+   - Frontend uses Redux Toolkit, Atomic Design folders, BEM classes, Flexbox/Grid, Material Backdrop, and builds Storybook cleanly (`npm run build-storybook`).
+4. **Test Coverage:** Jest passes with **>80%** statements, branches, functions, and lines on **both** `backend/` and `frontend/`.
+5. **Security & Compliance:**
+   - Zero occurrences of the external payment provider's company name across the entire repository (`git grep`).
+   - Zero committed API keys, passwords, or `.env` files.
+   - OWASP security headers verified on API and CloudFront responses.
+6. **Documentation & Cloud Deployment:**
+   - Swagger UI accessible at `/api/docs` and `docs/postman_collection.json` valid & complete.
+   - AWS CDK synthesizes cleanly (`cdk synth`) and deploys working Frontend (CloudFront HTTPS) connected to Backend (API Gateway + Lambda + RDS).
+   - `README.md` in Spanish with architecture summary, ER diagram, Swagger/Postman links, Jest coverage outputs, and live AWS URLs.
+
+---
+
+## 8. Milestones, Feature Branches & Mini-Tasks (Commits)
+
+Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merged into `main`, and each **Mini-Task** maps **1:1 to an atomic Conventional Commit** (in English). This ensures a clean, verifiable, organic Git history where every commit compiles and delivers a cohesive unit of work.
+
+### Sub 0 — SDD Specification, Requirements & Milestone Plan
+- **Branch:** `docs/sdd-plan-requirements`
+- **Mini-tasks (Commits):**
+  - [x] `S0.1` — `docs(sdd): add project requirements, SDD workflow, and milestone plan` (`.agent/rules/` and `docs/plan.md`)
+- **Verification Gate:** PR opened against `main` and reviewed by GitHub Copilot before starting `M0`.
+
+### M0 — Monorepo Foundation & Local Database
+- **Branch:** `chore/monorepo-setup`
+- **Mini-tasks (Commits):**
+  - [ ] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (ignore `.env*`, `node_modules`, build/coverage outputs, CDK staging)
+  - [ ] `M0.2` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
+- **Verification Gate:** Clean `git status`, `.gitignore` blocks `.env*`, local PostgreSQL container boots cleanly.
+
+### M1 — Backend Domain Core, ROP & Prisma Persistence
+- **Branch:** `feat/backend-domain-prisma`
+- **Mini-tasks (Commits):**
+  - [ ] `M1.1` — `chore(backend): scaffold NestJS TypeScript project with strict lint and Jest config`
+  - [ ] `M1.2` — `feat(backend): implement ROP Result/Either utilities and domain error hierarchy`
+  - [ ] `M1.3` — `feat(backend): define core domain entities and value objects` (`Product`, `Customer`, `Transaction`, `Delivery`, `MoneyCents`, `TransactionStatus`)
+  - [ ] `M1.4` — `feat(backend): configure Prisma PostgreSQL schema, initial migration, and COP product seed` (5 dummy COP products)
+  - [ ] `M1.5` — `feat(backend): implement outbound repository ports and Prisma persistence adapters` (including atomic conditional stock decrement)
+- **Verification Gate:** `prisma migrate dev` + `prisma db seed` succeed against local Postgres; `npm run build` passes with zero errors.
+
+### M2 — Backend Payment Gateway Adapter, Use Cases & REST API
+- **Branch:** `feat/backend-checkout-api`
+- **Mini-tasks (Commits):**
+  - [ ] `M2.1` — `feat(backend): add env config validation and external Payment Gateway HTTP adapter` (merchant acceptance token, SHA-256 integrity hash, transaction execution, bounded polling, webhook checksum verifier)
+  - [ ] `M2.2` — `feat(backend): implement catalog, customer, and delivery query use cases with ROP`
+  - [ ] `M2.3` — `feat(backend): implement create transaction and process payment ROP use cases` (authoritative COP fee math, `PENDING` creation, atomic stock + delivery settlement)
+  - [ ] `M2.4` — `feat(backend): implement transaction status sync and verified payment webhook use cases` (idempotent settlement guards)
+  - [ ] `M2.5` — `feat(backend): wire thin REST controllers, DTO validation, OWASP headers, and Swagger docs` (`Helmet`, CORS, `Throttler`, `ValidationPipe`, `/api/docs`)
+  - [ ] `M2.6` — `feat(backend): add AWS Lambda HTTP adapter entrypoint and Postman collection` (`src/lambda.ts` + `docs/postman_collection.json`)
+- **Verification Gate:** Local API serves `/api/docs`, passes end-to-end Sandbox Payment Gateway requests (`APPROVED` and `DECLINED`), and atomically updates stock + delivery.
+
+### M3 — Backend Jest Unit Test Suite (>80% Coverage)
+- **Branch:** `test/backend-unit-tests`
+- **Mini-tasks (Commits):**
+  - [ ] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects`
+  - [ ] `M3.2` — `test(backend): add unit tests for checkout, payment settlement, and webhook use cases` (happy path, out-of-stock, invalid state transitions, gateway errors, idempotency)
+  - [ ] `M3.3` — `test(backend): add unit tests for payment gateway adapter, repositories, and HTTP controllers`
+- **Verification Gate:** `npm test -- --coverage` passes with **>80%** statements, branches, functions, and lines.
+
+### M4 — Frontend Foundation, Redux Toolkit, Atomic Design & Storybook
+- **Branch:** `feat/frontend-foundation-storybook`
+- **Mini-tasks (Commits):**
+  - [ ] `M4.1` — `chore(frontend): scaffold React TypeScript Vite app with Tailwind tokens, BEM base, and Jest`
+  - [ ] `M4.2` — `feat(frontend): configure Redux Toolkit store, slices, and safe localStorage persistence` (non-sensitive checkout state only — zero PAN/CVC persistence)
+  - [ ] `M4.3` — `feat(frontend): add credit card validators, brand detector, and COP currency formatters` (Luhn, expiry, CVC, Visa/MasterCard detection)
+  - [ ] `M4.4` — `feat(frontend): configure Storybook with iPhone SE 375x667 viewport preset`
+  - [ ] `M4.5` — `feat(frontend): build Atomic Design atoms with BEM CSS and Storybook stories` (`Button`, `Input`, `Badge`, `Spinner`, `CardBrandLogo`, `PriceTag`)
+  - [ ] `M4.6` — `feat(frontend): build Atomic Design molecules with BEM CSS and Storybook stories` (`FormField`, `QuantitySelector`, `ProductCard`, `CostBreakdownRow`, `StepIndicator`)
+- **Verification Gate:** `npm run build` and `npm run build-storybook` succeed with zero TypeScript/lint errors.
+
+### M5 — Frontend 5-Step Checkout Flow & Gateway Tokenization
+- **Branch:** `feat/frontend-checkout-flow`
+- **Mini-tasks (Commits):**
+  - [ ] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
+  - [ ] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
+  - [ ] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
+  - [ ] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
+- **Verification Gate:** Full 5-step flow verified locally against Backend + Sandbox Payment Gateway (`APPROVED` & `DECLINED`), refresh resilience verified, zero horizontal overflow at `375×667` (iPhone SE 2020) and desktop.
+
+### M6 — Frontend Jest Unit Test Suite (>80% Coverage)
+- **Branch:** `test/frontend-unit-tests`
+- **Mini-tasks (Commits):**
+  - [ ] `M6.1` — `test(frontend): add unit tests for validators, formatters, Redux slices, and localStorage persistence`
+  - [ ] `M6.2` — `test(frontend): add unit tests for API clients and Payment Gateway tokenizer`
+  - [ ] `M6.3` — `test(frontend): add component and integration tests for Atomic Design UI and 5-step checkout flow`
+- **Verification Gate:** `npm test -- --coverage` passes with **>80%** statements, branches, functions, and lines; `build-storybook` remains green.
+
+### M7 — AWS CDK Infrastructure & Live Deployment
+- **Branch:** `feat/aws-cdk-infra`
+- **Mini-tasks (Commits):**
+  - [ ] `M7.1` — `chore(infra): initialize AWS CDK TypeScript project and environment config`
+  - [ ] `M7.2` — `feat(infra): add DatabaseStack with Free Tier RDS PostgreSQL and enforced TLS`
+  - [ ] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda bundle and HTTPS HTTP API Gateway`
+  - [ ] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
+  - [ ] `M7.5` — `chore(infra): add deployment scripts and verify cdk synth`
+- **Verification Gate:** `cdk synth` clean; stacks deployed to AWS; Prisma migrations & seed applied to RDS; live CloudFront HTTPS app works end-to-end with API Gateway/Lambda.
+
+### M8 — Final Security Audit & Spanish Documentation
+- **Branch:** `docs/readme-spanish`
+- **Mini-tasks (Commits):**
+  - [ ] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
+  - [ ] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
+- **Verification Gate:** All Acceptance Criteria in Section 7 pass 100%; zero brand-name or secret leaks; all branches merged cleanly and pushed to public GitHub repository.
+
