@@ -405,12 +405,14 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M5 — Frontend 5-Step Checkout Flow & Gateway Tokenization
 - **Branch:** `feat/frontend-checkout-flow`
+- **Spec:** `docs/specs/m5-frontend-checkout-flow.md`
 - **Mini-tasks (Commits):**
+  - [ ] `M5.0` — `docs(sdd): finalize M5 checkout flow spec, ADRs, and separate E2E milestone`
   - [ ] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
   - [ ] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
   - [ ] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
   - [ ] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
-- **Verification Gate:** Full 5-step flow verified locally against Backend + Sandbox Payment Gateway (`APPROVED` & `DECLINED`), refresh resilience verified, zero horizontal overflow at `375×667` (iPhone SE 2020) and desktop.
+- **Verification Gate:** `lint`, `format:check`, `build`, `build-storybook`, and Jest `test:cov` (`>= 80%` across all 4 metrics) pass locally and in GitHub Actions CI; zero PAN/CVC in Redux/`localStorage`; zero horizontal overflow at `375×667`.
 
 ### M6 — Frontend Jest Unit Test Suite (>80% Coverage)
 - **Branch:** `test/frontend-unit-tests`
@@ -428,7 +430,15 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
   - [ ] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda bundle and HTTPS HTTP API Gateway`
   - [ ] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
   - [ ] `M7.5` — `chore(infra): add deployment scripts and verify cdk synth`
-- **Verification Gate:** `cdk synth` clean; stacks deployed to AWS; Prisma migrations & seed applied to RDS; live CloudFront HTTPS app works end-to-end with API Gateway/Lambda.
+- **Verification Gate:** `cdk synth` clean; stacks deployed to AWS; Prisma migrations & seed applied to RDS; live CloudFront HTTPS app reachable and connected to API Gateway/Lambda.
+
+### M7.5 — End-to-End Sandbox & Live Integration Verification
+- **Branch:** `test/e2e-sandbox-verification`
+- **Spec:** `docs/specs/m7.5-e2e-sandbox-verification.md` *(to be drafted before execution)*
+- **Mini-tasks (Commits):**
+  - [ ] `M7.5.1` — `docs(sdd): add M7.5 end-to-end verification spec and test scenarios`
+  - [ ] `M7.5.2` — `test(e2e): verify full 5-step Sandbox checkout flows (APPROVED/DECLINED), stock decrement, refresh recovery, mobile 375x667, and OWASP headers`
+- **Verification Gate:** Real Sandbox `APPROVED` and `DECLINED` test cards verified end-to-end against both local stack and live AWS CloudFront/API Gateway deployment; atomic stock decrement, `Delivery` creation, browser refresh recovery, `375×667` iPhone SE layout, and OWASP response headers all confirmed.
 
 ### M8 — Final Security Audit & Spanish Documentation
 - **Branch:** `docs/readme-spanish`
