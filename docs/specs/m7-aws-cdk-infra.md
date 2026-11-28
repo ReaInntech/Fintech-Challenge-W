@@ -1,6 +1,6 @@
 # Milestone Spec: M7 — AWS CDK Infrastructure & Live Deployment
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review (Live AWS deploy pending local AWS CLI setup)  
 > **Branch:** `feat/aws-cdk-infra`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-027`)  
@@ -76,10 +76,10 @@ Implement Infrastructure as Code (IaC) under `infra/` using **AWS CDK v2 (TypeSc
 
 ## 4. Mini-Tasks (Commits on `feat/aws-cdk-infra`)
 
-- [ ] `M7.0` — `docs(sdd): finalize M7 AWS CDK infrastructure spec and ADRs`
-- [ ] `M7.1` — `chore(infra): initialize AWS CDK TypeScript project, ESLint/Prettier, and environment config`
-- [ ] `M7.2` — `feat(infra): add DatabaseStack with Free Tier RDS PostgreSQL and enforced TLS`
-- [ ] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda (x86_64) and HTTPS HTTP API Gateway`
-- [ ] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
-- [ ] `M7.5` — `test(infra): add CDK assertion tests, Lambda/AWS deployment scripts, and verify cdk synth`
+- [x] `M7.0` — `docs(sdd): finalize M7 AWS CDK infrastructure spec and ADRs`
+- [x] `M7.1` — `chore(infra): initialize AWS CDK TypeScript project, ESLint/Prettier, and environment config`
+- [x] `M7.2` — `feat(infra): add DatabaseStack with Free Tier RDS PostgreSQL and enforced TLS`
+- [x] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda (x86_64) and HTTPS HTTP API Gateway`
+- [x] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
+- [x] `M7.5` — `test(infra): add CDK assertion tests, Lambda/AWS deployment scripts, and verify cdk synth`
 

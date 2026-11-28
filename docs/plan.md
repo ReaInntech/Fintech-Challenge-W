@@ -424,12 +424,13 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M7 — AWS CDK Infrastructure & Live Deployment
 - **Branch:** `feat/aws-cdk-infra`
+- **Spec:** `docs/specs/m7-aws-cdk-infra.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M7.1` — `chore(infra): initialize AWS CDK TypeScript project and environment config`
-  - [ ] `M7.2` — `feat(infra): add DatabaseStack with Free Tier RDS PostgreSQL and enforced TLS`
-  - [ ] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda bundle and HTTPS HTTP API Gateway`
-  - [ ] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
-  - [ ] `M7.5` — `chore(infra): add deployment scripts and verify cdk synth`
+  - [x] `M7.1` — `chore(infra): initialize AWS CDK TypeScript project, ESLint/Prettier, and environment config`
+  - [x] `M7.2` — `feat(infra): add DatabaseStack with Free Tier RDS PostgreSQL and enforced TLS`
+  - [x] `M7.3` — `feat(infra): add BackendStack with NestJS Lambda (x86_64) and HTTPS HTTP API Gateway`
+  - [x] `M7.4` — `feat(infra): add FrontendStack with private S3 bucket, CloudFront OAC, and OWASP security headers`
+  - [x] `M7.5` — `test(infra): add CDK assertion tests, Lambda/AWS deployment scripts, and verify cdk synth`
 - **Verification Gate:** `cdk synth` clean; stacks deployed to AWS; Prisma migrations & seed applied to RDS; live CloudFront HTTPS app reachable and connected to API Gateway/Lambda.
 
 ### M7.5 — End-to-End Sandbox & Live Integration Verification
