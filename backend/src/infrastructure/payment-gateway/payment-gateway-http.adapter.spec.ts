@@ -150,7 +150,9 @@ describe('PaymentGatewayHttpAdapter', () => {
       postalCode: '110111',
     });
     expect(address.ok).toBe(true);
-    if (!address.ok) return;
+    if (!address.ok) {
+      return;
+    }
 
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: true,

@@ -42,7 +42,9 @@ function makeTx(status: TransactionStatus): Transaction {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!tx.ok) throw new Error('Invalid fixture');
+  if (!tx.ok) {
+    throw new Error('Invalid fixture');
+  }
   return tx.value;
 }
 

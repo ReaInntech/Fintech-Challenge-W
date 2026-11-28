@@ -50,7 +50,9 @@ function makeTx(
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!tx.ok) throw new Error('Invalid fixture');
+  if (!tx.ok) {
+    throw new Error('Invalid fixture');
+  }
   return tx.value;
 }
 
@@ -61,7 +63,9 @@ function makeDelivery(): Delivery {
     region: 'Cundinamarca',
     postalCode: '110111',
   });
-  if (!address.ok) throw new Error('Invalid fixture');
+  if (!address.ok) {
+    throw new Error('Invalid fixture');
+  }
   const delivery = Delivery.create({
     id: '44444444-4444-4444-4444-444444444444',
     transactionId: '11111111-1111-1111-1111-111111111111',
@@ -74,7 +78,9 @@ function makeDelivery(): Delivery {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!delivery.ok) throw new Error('Invalid fixture');
+  if (!delivery.ok) {
+    throw new Error('Invalid fixture');
+  }
   return delivery.value;
 }
 
@@ -89,7 +95,9 @@ describe('GetTransactionUseCase', () => {
 
     const res = await useCase.execute('missing');
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error).toBeInstanceOf(NotFoundError);
+    if (!res.ok) {
+      expect(res.error).toBeInstanceOf(NotFoundError);
+    }
   });
 
   it('syncs PENDING transaction with gateway and settles on APPROVED', async () => {
@@ -149,11 +157,15 @@ describe('GetTransactionUseCase', () => {
 
     const res1 = await useCase.execute('11111111-1111-1111-1111-111111111111');
     expect(res1.ok).toBe(true);
-    if (res1.ok) expect(res1.value.transaction.status).toBe('PENDING');
+    if (res1.ok) {
+      expect(res1.value.transaction.status).toBe('PENDING');
+    }
 
     const res2 = await useCase.execute('11111111-1111-1111-1111-111111111111');
     expect(res2.ok).toBe(true);
-    if (res2.ok) expect(res2.value.delivery).toBeNull();
+    if (res2.ok) {
+      expect(res2.value.delivery).toBeNull();
+    }
   });
 
   it('fetches delivery for APPROVED transactions and returns null delivery for DECLINED', async () => {
@@ -180,13 +192,16 @@ describe('GetTransactionUseCase', () => {
 
     const approved = await useCase.execute('11111111-1111-1111-1111-111111111111');
     expect(approved.ok).toBe(true);
-    if (approved.ok)
+    if (approved.ok) {
       expect(approved.value.delivery?.id).toBe('44444444-4444-4444-4444-444444444444');
+    }
 
     expect((await useCase.execute('11111111-1111-1111-1111-111111111111')).ok).toBe(false);
 
     const declined = await useCase.execute('11111111-1111-1111-1111-111111111111');
     expect(declined.ok).toBe(true);
-    if (declined.ok) expect(declined.value.delivery).toBeNull();
+    if (declined.ok) {
+      expect(declined.value.delivery).toBeNull();
+    }
   });
 });

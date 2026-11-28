@@ -196,7 +196,9 @@ describe('Prisma Repositories & Mappers', () => {
       region: 'Cundinamarca',
       postalCode: '110111',
     });
-    if (!pAmt.ok || !bFee.ok || !dFee.ok || !tot.ok || !addr.ok) throw new Error('fixture');
+    if (!pAmt.ok || !bFee.ok || !dFee.ok || !tot.ok || !addr.ok) {
+      throw new Error('fixture');
+    }
 
     const createInput = {
       reference: TX_ROW.reference,

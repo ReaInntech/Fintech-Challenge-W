@@ -52,13 +52,17 @@ function makeTransaction(
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!tx.ok) throw new Error('Invalid fixture');
+  if (!tx.ok) {
+    throw new Error('Invalid fixture');
+  }
   return tx.value;
 }
 
 function makeProduct(stock = 5): Product {
   const price = MoneyCents.create(10000000);
-  if (!price.ok) throw new Error('Invalid fixture');
+  if (!price.ok) {
+    throw new Error('Invalid fixture');
+  }
   const product = Product.create({
     id: '22222222-2222-2222-2222-222222222222',
     sku: 'TECH-001',
@@ -70,7 +74,9 @@ function makeProduct(stock = 5): Product {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!product.ok) throw new Error('Invalid fixture');
+  if (!product.ok) {
+    throw new Error('Invalid fixture');
+  }
   return product.value;
 }
 
@@ -83,7 +89,9 @@ function makeCustomer(): Customer {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!customer.ok) throw new Error('Invalid fixture');
+  if (!customer.ok) {
+    throw new Error('Invalid fixture');
+  }
   return customer.value;
 }
 
@@ -94,7 +102,9 @@ function makeDelivery(): Delivery {
     region: 'Cundinamarca',
     postalCode: '110111',
   });
-  if (!address.ok) throw new Error('Invalid fixture');
+  if (!address.ok) {
+    throw new Error('Invalid fixture');
+  }
   const delivery = Delivery.create({
     id: '44444444-4444-4444-4444-444444444444',
     transactionId: '11111111-1111-1111-1111-111111111111',
@@ -107,7 +117,9 @@ function makeDelivery(): Delivery {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!delivery.ok) throw new Error('Invalid fixture');
+  if (!delivery.ok) {
+    throw new Error('Invalid fixture');
+  }
   return delivery.value;
 }
 

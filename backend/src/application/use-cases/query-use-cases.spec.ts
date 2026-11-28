@@ -22,7 +22,9 @@ const NOW = new Date('2026-11-28T16:00:00Z');
 
 function makeProduct(): Product {
   const price = MoneyCents.create(15900000);
-  if (!price.ok) throw new Error('Invalid fixture');
+  if (!price.ok) {
+    throw new Error('Invalid fixture');
+  }
   const res = Product.create({
     id: '22222222-2222-2222-2222-222222222222',
     sku: 'TECH-DK-005',
@@ -34,7 +36,9 @@ function makeProduct(): Product {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!res.ok) throw new Error('Invalid fixture');
+  if (!res.ok) {
+    throw new Error('Invalid fixture');
+  }
   return res.value;
 }
 
@@ -47,7 +51,9 @@ function makeCustomer(): Customer {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!res.ok) throw new Error('Invalid fixture');
+  if (!res.ok) {
+    throw new Error('Invalid fixture');
+  }
   return res.value;
 }
 
@@ -58,7 +64,9 @@ function makeDelivery(): Delivery {
     region: 'Cundinamarca',
     postalCode: '110111',
   });
-  if (!addr.ok) throw new Error('Invalid fixture');
+  if (!addr.ok) {
+    throw new Error('Invalid fixture');
+  }
   const res = Delivery.create({
     id: '44444444-4444-4444-4444-444444444444',
     transactionId: '11111111-1111-1111-1111-111111111111',
@@ -71,7 +79,9 @@ function makeDelivery(): Delivery {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!res.ok) throw new Error('Invalid fixture');
+  if (!res.ok) {
+    throw new Error('Invalid fixture');
+  }
   return res.value;
 }
 
@@ -115,7 +125,9 @@ describe('Query Use Cases', () => {
     expect((await useCase.execute(product.id)).ok).toBe(true);
     const missing = await useCase.execute('missing-id');
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.error).toBeInstanceOf(NotFoundError);
+    if (!missing.ok) {
+      expect(missing.error).toBeInstanceOf(NotFoundError);
+    }
   });
 
   it('GetCustomersUseCase and GetCustomerByIdUseCase handle success, NotFound, and repo errors', async () => {
@@ -158,7 +170,9 @@ describe('Query Use Cases', () => {
 
     const notFound = await byIdUseCase.execute('missing');
     expect(notFound.ok).toBe(false);
-    if (!notFound.ok) expect(notFound.error).toBeInstanceOf(NotFoundError);
+    if (!notFound.ok) {
+      expect(notFound.error).toBeInstanceOf(NotFoundError);
+    }
 
     expect((await byIdUseCase.execute(customer.id)).ok).toBe(false);
     expect((await byIdUseCase.execute(customer.id)).ok).toBe(false);
@@ -179,7 +193,9 @@ describe('Query Use Cases', () => {
     expect((await byId.execute(delivery.id)).ok).toBe(true);
     const missing = await byId.execute('missing');
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.error).toBeInstanceOf(NotFoundError);
+    if (!missing.ok) {
+      expect(missing.error).toBeInstanceOf(NotFoundError);
+    }
   });
 
   it('GetCheckoutConfigUseCase merges fees with merchant acceptance tokens or propagates gateway error', async () => {

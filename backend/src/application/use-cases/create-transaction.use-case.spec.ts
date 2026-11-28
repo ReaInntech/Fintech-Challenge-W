@@ -15,7 +15,9 @@ const NOW = new Date('2026-11-28T16:00:00Z');
 
 function makeProduct(stock = 5): Product {
   const price = MoneyCents.create(10000000);
-  if (!price.ok) throw new Error('Invalid fixture');
+  if (!price.ok) {
+    throw new Error('Invalid fixture');
+  }
   const product = Product.create({
     id: '22222222-2222-2222-2222-222222222222',
     sku: 'TECH-001',
@@ -27,7 +29,9 @@ function makeProduct(stock = 5): Product {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!product.ok) throw new Error('Invalid fixture');
+  if (!product.ok) {
+    throw new Error('Invalid fixture');
+  }
   return product.value;
 }
 
@@ -40,7 +44,9 @@ function makeCustomer(): Customer {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!customer.ok) throw new Error('Invalid fixture');
+  if (!customer.ok) {
+    throw new Error('Invalid fixture');
+  }
   return customer.value;
 }
 
@@ -82,7 +88,9 @@ describe('CreateTransactionUseCase', () => {
     const txRepo: jest.Mocked<TransactionRepositoryPort> = {
       create: jest.fn().mockImplementation((input: CreateTransactionInput) => {
         const address = DeliveryAddress.create(validCommand.shippingAddress);
-        if (!address.ok) throw new Error('Invalid fixture');
+        if (!address.ok) {
+          throw new Error('Invalid fixture');
+        }
         const tx = Transaction.create({
           id: '11111111-1111-1111-1111-111111111111',
           reference: input.reference,

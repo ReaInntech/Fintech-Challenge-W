@@ -58,7 +58,9 @@ describe('Transaction', () => {
   it('rejects mismatched totalAmountInCents', () => {
     const wrongTotal = MoneyCents.create(99999999);
     expect(wrongTotal.ok).toBe(true);
-    if (!wrongTotal.ok) return;
+    if (!wrongTotal.ok) {
+      return;
+    }
 
     const result = Transaction.create(buildValidProps({ totalAmountInCents: wrongTotal.value }));
 
@@ -78,7 +80,9 @@ describe('Transaction', () => {
   it('transitions from PENDING to terminal states and blocks further transitions', () => {
     const pending = Transaction.create(buildValidProps());
     expect(pending.ok).toBe(true);
-    if (!pending.ok) return;
+    if (!pending.ok) {
+      return;
+    }
 
     const approved = pending.value.transitionTo('APPROVED', {
       gatewayTransactionId: 'gw-tx-100',
@@ -89,7 +93,9 @@ describe('Transaction', () => {
     });
 
     expect(approved.ok).toBe(true);
-    if (!approved.ok) return;
+    if (!approved.ok) {
+      return;
+    }
     expect(approved.value.status).toBe('APPROVED');
     expect(approved.value.isFinal()).toBe(true);
     expect(approved.value.cardBrand).toBe('VISA');

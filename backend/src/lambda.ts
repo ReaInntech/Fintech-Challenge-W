@@ -30,4 +30,3 @@ export const handler: Handler = async (
   const server = await bootstrapServer();
   return server(event, context, callback);
 };
-
