@@ -120,3 +120,8 @@
 - **Status:** Accepted (`M3.5`)
 - **Decision:** Standardize monorepo formatting via root `.prettierrc` (`singleQuote`, `trailingComma: 'all'`, `semi`, `printWidth: 100`, `endOfLine: 'lf'`), enforce strict ESLint rules (`eqeqeq`, `curly`, `prefer-const`, `no-var`, `no-console`, `no-explicit-any`, `no-floating-promises`) plus automated `no-restricted-imports` Hexagonal Architecture boundary checks, and run a least-privilege (`permissions: contents: read`) GitHub Actions CI pipeline (`.github/workflows/ci.yml`) covering `security-hygiene`, `backend-ci`, and auto-activating `frontend-ci` / `infra-ci` jobs on Node.js 22.
 - **Justification:** Automates code-quality, architectural-boundary, secret-hygiene, production dependency (`npm audit --omit=dev --audit-level=high`), and `>= 80%` Jest coverage gates on every Pull Request before merge.
+
+## ADR-024: React 18.3 + Vite 6 + Tailwind v3.4 Tokens + BEM CSS + Storybook 8 + Jest 29
+- **Status:** Accepted (`M4`)
+- **Decision:** Scaffold the Frontend SPA with **React 18.3**, **TypeScript 5.7**, **Vite 6**, **Redux Toolkit 2.x**, **Tailwind CSS v3.4** base/tokens paired with semantic **BEM** component stylesheets, **Storybook 8** (`@storybook/react-vite` with iPhone SE `375×667` viewport preset), **Jest 29** (`jest-environment-jsdom` + React Testing Library), and 5 local vector SVG product assets in `frontend/public/images/products/`.
+- **Justification:** Guarantees zero-friction interoperability across Jest 29, Testing Library, Storybook 8, and GitHub Actions CI while preserving strict OWASP CSP (`img-src 'self'`), predictable BEM CSS specificity, touch-friendly `>= 44px` mobile targets, and immediate >80% unit-test enforcement in CI.
