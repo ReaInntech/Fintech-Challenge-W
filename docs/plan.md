@@ -364,13 +364,14 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M2 — Backend Payment Gateway Adapter, Use Cases & REST API
 - **Branch:** `feat/backend-checkout-api`
+- **Spec:** `docs/specs/m2-backend-checkout-api.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M2.1` — `feat(backend): add env config validation and external Payment Gateway HTTP adapter` (merchant acceptance token, SHA-256 integrity hash, transaction execution, bounded polling, webhook checksum verifier)
-  - [ ] `M2.2` — `feat(backend): implement catalog, customer, and delivery query use cases with ROP`
-  - [ ] `M2.3` — `feat(backend): implement create transaction and process payment ROP use cases` (authoritative COP fee math, `PENDING` creation, atomic stock + delivery settlement)
-  - [ ] `M2.4` — `feat(backend): implement transaction status sync and verified payment webhook use cases` (idempotent settlement guards)
-  - [ ] `M2.5` — `feat(backend): wire thin REST controllers, DTO validation, OWASP headers, and Swagger docs` (`Helmet`, CORS, `Throttler`, `ValidationPipe`, `/api/docs`)
-  - [ ] `M2.6` — `feat(backend): add AWS Lambda HTTP adapter entrypoint and Postman collection` (`src/lambda.ts` + `docs/postman_collection.json`)
+  - [x] `M2.1` — `feat(backend): add env config validation and external Payment Gateway HTTP adapter` (merchant acceptance token, SHA-256 integrity hash, transaction execution, bounded polling, webhook checksum verifier)
+  - [x] `M2.2` — `feat(backend): implement catalog, customer, and delivery query use cases with ROP`
+  - [x] `M2.3` — `feat(backend): implement create transaction and process payment ROP use cases` (authoritative COP fee math, `PENDING` creation, atomic stock + delivery settlement)
+  - [x] `M2.4` — `feat(backend): implement transaction status sync and verified payment webhook use cases` (idempotent settlement guards)
+  - [x] `M2.5` — `feat(backend): wire thin REST controllers, DTO validation, OWASP headers, and Swagger docs` (`Helmet`, CORS, `Throttler`, `ValidationPipe`, `/api/docs`)
+  - [x] `M2.6` — `feat(backend): add AWS Lambda HTTP adapter entrypoint and Postman collection` (`src/lambda.ts` + `docs/postman_collection.json` + core M2 tests)
 - **Verification Gate:** Local API serves `/api/docs`, passes end-to-end Sandbox Payment Gateway requests (`APPROVED` and `DECLINED`), and atomically updates stock + delivery.
 
 ### M3 — Backend Jest Unit Test Suite (>80% Coverage)

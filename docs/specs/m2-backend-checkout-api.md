@@ -1,6 +1,6 @@
 # Milestone Spec: M2 — Backend Payment Gateway Adapter, Use Cases & REST API
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `feat/backend-checkout-api`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-017`–`ADR-021`)  
@@ -104,11 +104,11 @@ Complete the Backend REST API on top of M1's Domain & Prisma persistence layer: 
 
 ## 5. Mini-Tasks (Commits on `feat/backend-checkout-api`)
 
-- [ ] `M2.0` — `docs(sdd): finalize M2 spec and record checkout API ADRs`
-- [ ] `M2.1` — `feat(backend): add env config validation and external Payment Gateway HTTP adapter`
-- [ ] `M2.2` — `feat(backend): implement catalog, customer, and delivery query use cases with ROP`
-- [ ] `M2.3` — `feat(backend): implement create transaction and process payment ROP use cases`
-- [ ] `M2.4` — `feat(backend): implement transaction status sync and verified payment webhook use cases`
-- [ ] `M2.5` — `feat(backend): wire thin REST controllers, DTO validation, OWASP headers, and Swagger docs`
-- [ ] `M2.6` — `feat(backend): add AWS Lambda HTTP adapter entrypoint, Postman collection, and core M2 tests`
+- [x] `M2.0` — `docs(sdd): finalize M2 spec and record checkout API ADRs` (`586d5fd`)
+- [x] `M2.1` — `feat(backend): add env config validation and external Payment Gateway HTTP adapter` (`5283975`)
+- [x] `M2.2` — `feat(backend): implement catalog, customer, and delivery query use cases with ROP` (`053313c`)
+- [x] `M2.3` — `feat(backend): implement create transaction and process payment ROP use cases` (`e9b743c`)
+- [x] `M2.4` — `feat(backend): implement transaction status sync and verified payment webhook use cases` (`58fc5e6`)
+- [x] `M2.5` — `feat(backend): wire thin REST controllers, DTO validation, OWASP headers, and Swagger docs` (`163821f`)
+- [x] `M2.6` — `feat(backend): add AWS Lambda HTTP adapter entrypoint, Postman collection, and core M2 tests`
 
