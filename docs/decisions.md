@@ -110,3 +110,8 @@
 - **Status:** Accepted (`M2`)
 - **Decision:** Expose a shared `configureHttpApp()` function used by both `src/main.ts` and `src/lambda.ts` (`@codegenie/serverless-express` with cached warm handler), and ship targeted Jest unit tests for high-risk payment/crypto/webhook logic inside `M2` prior to the >80% full coverage pass in `M3`.
 - **Justification:** Guarantees local/Lambda HTTP parity (Helmet, CORS, ValidationPipe, Swagger), minimizes Lambda warm-start latency, and catches security/correctness regressions immediately at PR review time.
+
+## ADR-022: Strict Unfiltered Coverage Thresholds & Pure Port-Mocked Unit Tests
+- **Status:** Accepted (`M3`)
+- **Decision:** Keep `backend/jest.config.ts` strict coverage collection (excluding only entrypoints `main.ts`, `lambda.ts`, `*.module.ts`, and `index.ts` barrels) with enforced global `>= 80%` thresholds across statements, branches, functions, and lines, using pure port/Prisma mocks without requiring a live Docker database.
+- **Justification:** Ensures controllers, DTOs, config, repositories, use cases, domain entities, and ROP helpers are all genuinely covered above 80% while running deterministically in under 5 seconds in local dev and GitHub Actions CI.

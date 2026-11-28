@@ -167,5 +167,29 @@ describe('CreateTransactionUseCase', () => {
     if (!badQty.ok) {
       expect(badQty.error).toBeInstanceOf(ValidationError);
     }
+
+    const badAddr = await useCase.execute({
+      ...validCommand,
+      shippingAddress: { ...validCommand.shippingAddress, address: '12' },
+    });
+    expect(badAddr.ok).toBe(false);
+
+    const badEmail = await useCase.execute({
+      ...validCommand,
+      customer: { ...validCommand.customer, email: 'invalid-email' },
+    });
+    expect(badEmail.ok).toBe(false);
+
+    const badFeeUseCase = new CreateTransactionUseCase(productRepo, customerRepo, txRepo, {
+      ...checkoutConfig,
+      baseFeeInCents: -1,
+    });
+    expect((await badFeeUseCase.execute(validCommand)).ok).toBe(false);
+
+    const badDeliveryFeeUseCase = new CreateTransactionUseCase(productRepo, customerRepo, txRepo, {
+      ...checkoutConfig,
+      deliveryFeeInCents: -1,
+    });
+    expect((await badDeliveryFeeUseCase.execute(validCommand)).ok).toBe(false);
   });
 });

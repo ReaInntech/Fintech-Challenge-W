@@ -241,4 +241,55 @@ describe('PrismaSettlementAdapter', () => {
       expect(declinedResult.error).toBeInstanceOf(InvalidStateTransitionError);
     }
   });
+
+  it('handles transitionResult.count === 0 race both when concurrently APPROVED and when DECLINED', async () => {
+    const racedApprovedAdapter = new PrismaSettlementAdapter(
+      createMockPrisma({
+        transaction: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(makeTxRow('PENDING'))
+            .mockResolvedValueOnce(makeTxRow('APPROVED'))
+            .mockResolvedValueOnce(makeTxRow('APPROVED')),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+        delivery: {
+          findUnique: jest.fn().mockResolvedValue(makeDeliveryRow()),
+        },
+      }),
+    );
+    const racedApproved = await racedApprovedAdapter.settleApprovedTransaction(baseInput);
+    expect(racedApproved.ok && racedApproved.value.alreadySettled).toBe(true);
+
+    const racedDeclinedAdapter = new PrismaSettlementAdapter(
+      createMockPrisma({
+        transaction: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(makeTxRow('PENDING'))
+            .mockResolvedValueOnce(makeTxRow('DECLINED')),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+        delivery: {
+          findUnique: jest.fn().mockResolvedValue(null),
+        },
+      }),
+    );
+    const racedDeclined = await racedDeclinedAdapter.settleApprovedTransaction(baseInput);
+    expect(!racedDeclined.ok && racedDeclined.error instanceof InvalidStateTransitionError).toBe(
+      true,
+    );
+
+    const missingDeliveryAdapter = new PrismaSettlementAdapter(
+      createMockPrisma({
+        transaction: {
+          findUnique: jest.fn().mockResolvedValue(makeTxRow('APPROVED')),
+        },
+        delivery: {
+          findUnique: jest.fn().mockResolvedValue(null),
+        },
+      }),
+    );
+    expect((await missingDeliveryAdapter.settleApprovedTransaction(baseInput)).ok).toBe(false);
+  });
 });

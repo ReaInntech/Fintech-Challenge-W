@@ -121,4 +121,60 @@ describe('HandlePaymentWebhookUseCase', () => {
     expect(result).toEqual(ok({ received: true, processed: false }));
     expect(settlement.settleApprovedTransaction).not.toHaveBeenCalled();
   });
+
+  it('handles non-transaction events, missing identifiers, invalid status, and reference fallback', async () => {
+    const gateway = {
+      verifyWebhookChecksum: jest.fn().mockReturnValue(true),
+    } as unknown as PaymentGatewayPort;
+    const txRepo = {
+      findByGatewayTransactionId: jest.fn().mockResolvedValue(ok(null)),
+      findByReference: jest
+        .fn()
+        .mockResolvedValueOnce(ok(makeTx('PENDING')))
+        .mockResolvedValueOnce(ok(null)),
+      updateStatus: jest.fn().mockResolvedValue(ok(makeTx('DECLINED'))),
+    } as unknown as TransactionRepositoryPort;
+    const settlement = { settleApprovedTransaction: jest.fn() } as unknown as SettlementPort;
+
+    const useCase = new HandlePaymentWebhookUseCase(gateway, txRepo, settlement);
+
+    expect(await useCase.execute({ ...baseCommand, event: 'payment_source.updated' })).toEqual(
+      ok({ received: true, processed: false }),
+    );
+
+    expect((await useCase.execute({ ...baseCommand, data: { transaction: {} } })).ok).toBe(false);
+
+    expect(
+      (
+        await useCase.execute({
+          ...baseCommand,
+          data: { transaction: { id: 'gw-1', status: 'BOGUS' } },
+        })
+      ).ok,
+    ).toBe(false);
+
+    const fallbackDeclined = await useCase.execute({
+      ...baseCommand,
+      data: {
+        transaction: {
+          id: 'gw-new',
+          reference: 'TXN-20261128-ABCDEF12',
+          status: 'DECLINED',
+        },
+      },
+    });
+    expect(fallbackDeclined).toEqual(ok({ received: true, processed: true }));
+
+    const unknownTx = await useCase.execute({
+      ...baseCommand,
+      data: {
+        transaction: {
+          id: 'gw-unknown',
+          reference: 'TXN-UNKNOWN',
+          status: 'APPROVED',
+        },
+      },
+    });
+    expect(unknownTx).toEqual(ok({ received: true, processed: false }));
+  });
 });
