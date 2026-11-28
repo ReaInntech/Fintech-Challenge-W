@@ -122,7 +122,7 @@ erDiagram
         string sku UK
         string name
         text description
-        int priceInCents
+        bigint priceInCents
         string imageUrl
         int stock
         datetime createdAt
@@ -144,10 +144,10 @@ erDiagram
         uuid productId FK
         uuid customerId FK
         int quantity
-        int productAmountInCents
-        int baseFeeInCents
-        int deliveryFeeInCents
-        int totalAmountInCents
+        bigint productAmountInCents
+        bigint baseFeeInCents
+        bigint deliveryFeeInCents
+        bigint totalAmountInCents
         string currency
         enum status "PENDING | APPROVED | DECLINED | ERROR | VOIDED"
         string gatewayTransactionId UK "nullable"
