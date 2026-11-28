@@ -34,20 +34,28 @@ describe('Atomic Design — Molecules', () => {
     const user = userEvent.setup();
     const onChange = jest.fn();
 
-    render(<QuantitySelector value={1} max={3} onChange={onChange} />);
+    const { rerender } = render(<QuantitySelector value={1} max={3} onChange={onChange} />);
     expect(screen.getByRole('button', { name: 'Decrease quantity' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Increase quantity' }));
     expect(onChange).toHaveBeenCalledWith(2);
+
+    rerender(<QuantitySelector value={3} max={3} onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Increase quantity' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Decrease quantity' }));
+    expect(onChange).toHaveBeenLastCalledWith(2);
   });
 
-  it('renders ProductCard, resets quantity on product change, clamps stock, and disables CTA when out of stock', async () => {
+  it('renders ProductCard, single-unit warning, resets quantity on product change, and disables CTA when out of stock', async () => {
     const user = userEvent.setup();
     const onPay = jest.fn();
 
     const { rerender } = render(
-      <ProductCard product={SAMPLE_PRODUCT} onPayWithCreditCard={onPay} />,
+      <ProductCard product={{ ...SAMPLE_PRODUCT, stock: 1 }} onPayWithCreditCard={onPay} />,
     );
+    expect(screen.getByText('Only 1 unit left')).toBeInTheDocument();
+
+    rerender(<ProductCard product={SAMPLE_PRODUCT} onPayWithCreditCard={onPay} />);
     expect(screen.getByText('2 units available')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Increase quantity' }));

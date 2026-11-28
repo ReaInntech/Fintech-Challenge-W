@@ -286,4 +286,110 @@ describe('Atomic Design Organisms', () => {
     fireEvent.click(screen.getByRole('button', { name: /back to store/i }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it('covers CreditCardDeliveryModal invalid Luhn/expiry/CVC, PaymentSummaryBackdrop null card, and VOIDED/ERROR panels', () => {
+    const onClose = jest.fn();
+    const onSubmit = jest.fn();
+
+    const { unmount: unmountModal } = render(
+      <CreditCardDeliveryModal
+        product={PRODUCT}
+        quantity={1}
+        initialDelivery={EMPTY_CUSTOMER_DELIVERY}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    // Non-Escape key does not close modal
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Invalid Luhn Visa, expired card, short CVC & cardholder name
+    fireEvent.change(screen.getByLabelText(/card number/i), {
+      target: { value: '4242424242424241' },
+    });
+    fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '0120' } });
+    fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText(/cardholder name/i), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+
+    expect(screen.getByText(/enter a valid credit card number/i)).toBeInTheDocument();
+    expect(screen.getByText(/card has expired/i)).toBeInTheDocument();
+    expect(screen.getByText(/cvc must be 3 numeric digits/i)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    unmountModal();
+
+    // PaymentSummaryBackdrop with null cardSummary & plural quantity
+    const onCancel = jest.fn();
+    const { unmount: unmountBackdrop } = render(
+      <PaymentSummaryBackdrop
+        product={PRODUCT}
+        quantity={2}
+        fees={{ baseFeeInCents: 300000, deliveryFeeInCents: 1200000, currency: 'COP' }}
+        customerDelivery={{
+          fullName: 'Laura Gomez',
+          email: 'laura@example.com',
+          phone: '+573001234567',
+          address: 'Calle 100 # 15-20',
+          city: 'Bogota',
+          region: 'Cundinamarca',
+          postalCode: '110111',
+        }}
+        cardSummary={null}
+        requiresCardReentry={false}
+        error={null}
+        onEditDetails={jest.fn()}
+        onCancel={onCancel}
+        onConfirmPay={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(/card details required/i)).toBeInTheDocument();
+    expect(screen.getByText(/quantity: 2 units/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    unmountBackdrop();
+
+    // TransactionStatusPanel VOIDED & ERROR states with fallback message
+    const baseTx = {
+      id: 'tx-v',
+      reference: 'ORD-V',
+      productId: PRODUCT.id,
+      customerId: 'cust-1',
+      quantity: 1,
+      productAmountInCents: 38900000,
+      baseFeeInCents: 300000,
+      deliveryFeeInCents: 1200000,
+      totalAmountInCents: 40400000,
+      currency: 'COP' as const,
+      gatewayTransactionId: null,
+      gatewayStatusMessage: null,
+      cardBrand: null,
+      cardLastFour: null,
+      installments: 1,
+    };
+
+    const { rerender } = render(
+      <TransactionStatusPanel
+        isProcessing={false}
+        activeTransactionReference="ORD-V"
+        transaction={{ ...baseTx, status: 'VOIDED' }}
+        delivery={null}
+        onBackToStore={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(/payment voided/i)).toBeInTheDocument();
+    expect(screen.getByText(/no stock was deducted/i)).toBeInTheDocument();
+
+    rerender(
+      <TransactionStatusPanel
+        isProcessing={false}
+        activeTransactionReference="ORD-E"
+        transaction={{ ...baseTx, status: 'ERROR' }}
+        delivery={null}
+        onBackToStore={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(/payment could not be completed/i)).toBeInTheDocument();
+  });
 });

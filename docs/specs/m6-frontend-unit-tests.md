@@ -1,6 +1,6 @@
 # Milestone Spec: M6 — Frontend Jest Unit & Integration Test Suite (>80% Coverage)
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `test/frontend-unit-tests`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md`  
@@ -60,8 +60,8 @@ Harden and expand the Frontend Jest + React Testing Library test suite so every 
 
 ## 4. Mini-Tasks (Commits on `test/frontend-unit-tests`)
 
-- [ ] `M6.0` — `docs(sdd): add M6 frontend unit test suite specification`
-- [ ] `M6.1` — `test(frontend): expand unit tests for storage resilience, validators, and Redux slices`
-- [ ] `M6.2` — `test(frontend): expand edge-case unit tests for API client and direct card tokenizer`
-- [ ] `M6.3` — `test(frontend): expand component and integration tests for Atomic UI and 5-step checkout edge cases`
+- [x] `M6.0` — `docs(sdd): add M6 frontend unit test suite specification`
+- [x] `M6.1` — `test(frontend): expand unit tests for storage resilience, validators, and Redux slices`
+- [x] `M6.2` — `test(frontend): expand edge-case unit tests for API client and direct card tokenizer`
+- [x] `M6.3` — `test(frontend): expand component and integration tests for Atomic UI and 5-step checkout edge cases`
 

@@ -288,4 +288,199 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(screen.getByText(/card re-entry required/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pay now/i })).toBeDisabled();
   });
+
+  it('stops polling after MAX_RECOVERY_POLLS (6) when recovered transaction stays PENDING', async () => {
+    const fetchStatusMock = jest.fn().mockResolvedValue({
+      transaction: {
+        id: 'tx-stuck',
+        reference: 'ORD-STUCK-1',
+        productId: PRODUCT_ID,
+        customerId: 'cust-1',
+        quantity: 1,
+        productAmountInCents: 38900000,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 1200000,
+        totalAmountInCents: 40400000,
+        currency: 'COP' as const,
+        status: 'PENDING' as const,
+        gatewayTransactionId: 'gw-stuck-1',
+        gatewayStatusMessage: null,
+        cardBrand: 'VISA' as const,
+        cardLastFour: '4242',
+        installments: 1,
+      },
+      delivery: null,
+    });
+
+    const store = createAppStore({
+      ...initialCheckoutState,
+      step: 'PROCESSING',
+      selectedProductId: PRODUCT_ID,
+      activeTransactionId: 'tx-stuck',
+      activeTransactionReference: 'ORD-STUCK-1',
+    });
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={createMockDeps({ fetchTransactionStatus: fetchStatusMock })} />
+      </Provider>,
+    );
+
+    await waitFor(() => {
+      expect(fetchStatusMock).toHaveBeenCalledTimes(6);
+    });
+    expect(store.getState().checkout.step).toBe('FINAL_STATUS');
+    expect(store.getState().checkout.transactionResult?.status).toBe('PENDING');
+  });
+
+  it('exits PROCESSING cleanly with error when refresh recovery fetch fails', async () => {
+    const store = createAppStore({
+      ...initialCheckoutState,
+      step: 'PROCESSING',
+      selectedProductId: PRODUCT_ID,
+      activeTransactionId: 'tx-err',
+      activeTransactionReference: 'ORD-ERR',
+    });
+
+    const deps = createMockDeps({
+      fetchTransactionStatus: jest.fn().mockRejectedValue(new Error('Gateway sync failed')),
+    });
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={deps} />
+      </Provider>,
+    );
+
+    expect(await screen.findByText('Gateway sync failed')).toBeInTheDocument();
+    expect(store.getState().checkout.step).toBe('PAYMENT_SUMMARY');
+  });
+
+  it('recovers Step 3 refresh with preserved delivery info, allows card re-entry, and handles DECLINED payment', async () => {
+    const fetchProductsMock = jest.fn().mockResolvedValue({
+      items: [SAMPLE_PRODUCT],
+      fees: { baseFeeInCents: 300000, deliveryFeeInCents: 1200000, currency: 'COP' as const },
+    });
+    const fetchConfigMock = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Prefetch failed'))
+      .mockResolvedValue({
+        currency: 'COP' as const,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 1200000,
+        acceptanceToken: 'acc_lazy',
+        acceptancePermalink: 'https://terms.example.test/terms',
+        personalDataAuthToken: null,
+        personalDataAuthPermalink: null,
+      });
+
+    const deps = createMockDeps({
+      fetchProductsCatalog: fetchProductsMock,
+      fetchCheckoutConfig: fetchConfigMock,
+      executeCheckoutPayment: jest.fn().mockResolvedValue({
+        transaction: {
+          id: 'tx-100',
+          reference: 'ORD-2026-100',
+          productId: PRODUCT_ID,
+          customerId: 'cust-1',
+          quantity: 1,
+          productAmountInCents: 38900000,
+          baseFeeInCents: 300000,
+          deliveryFeeInCents: 1200000,
+          totalAmountInCents: 40400000,
+          currency: 'COP' as const,
+          status: 'DECLINED' as const,
+          gatewayTransactionId: 'gw-declined',
+          gatewayStatusMessage: 'Insufficient funds',
+          cardBrand: 'VISA' as const,
+          cardLastFour: '4242',
+          installments: 1,
+        },
+        delivery: null,
+      }),
+    });
+
+    const store = createAppStore({
+      ...initialCheckoutState,
+      step: 'PAYMENT_SUMMARY',
+      selectedProductId: PRODUCT_ID,
+      quantity: 1,
+      requiresCardReentry: true,
+      cardSummary: { cardBrand: 'VISA', cardLastFour: '4242', installments: 1 },
+      customerDelivery: {
+        fullName: 'Laura Gomez',
+        email: 'laura@example.com',
+        phone: '+573001234567',
+        address: 'Calle 100 # 15-20',
+        city: 'Bogota',
+        region: 'Cundinamarca',
+        postalCode: '110111',
+      },
+    });
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={deps} />
+      </Provider>,
+    );
+
+    // Step 3 recovered with card re-entry prompt
+    expect(await screen.findByText(/card re-entry required/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /re-enter card details/i }));
+
+    // Modal opens with delivery fields pre-filled
+    expect(screen.getByDisplayValue('laura@example.com')).toBeInTheDocument();
+
+    // Re-enter only card fields + accept terms
+    fireEvent.change(screen.getByLabelText(/card number/i), {
+      target: { value: '4242424242424242' },
+    });
+    fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '1229' } });
+    fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '123' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+
+    expect(await screen.findByText(/payment declined/i)).toBeInTheDocument();
+    expect(screen.getByText('Insufficient funds')).toBeInTheDocument();
+    // Lazy checkout config fetch succeeded when initial prefetch failed
+    expect(fetchConfigMock).toHaveBeenCalledTimes(2);
+    // Catalog was NOT re-fetched on DECLINED (only initial mount load)
+    expect(fetchProductsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles catalog fetch failure retry, modal close, and backdrop cancel cleanly', async () => {
+    const fetchProductsMock = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Catalog offline'))
+      .mockResolvedValue({
+        items: [SAMPLE_PRODUCT],
+        fees: { baseFeeInCents: 300000, deliveryFeeInCents: 1200000, currency: 'COP' as const },
+      });
+
+    const store = createAppStore(initialCheckoutState);
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={createMockDeps({ fetchProductsCatalog: fetchProductsMock })} />
+      </Provider>,
+    );
+
+    expect(await screen.findByText('Catalog offline')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
+
+    // Open and close modal
+    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Open, fill, proceed to backdrop, and cancel checkout
+    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fillValidModalForm();
+    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(store.getState().checkout.step).toBe('PRODUCT_CATALOG');
+  });
 });

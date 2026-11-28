@@ -53,4 +53,20 @@ describe('Atomic Design — Atoms', () => {
     expect(screen.getByLabelText('Card')).toBeInTheDocument();
     expect(screen.getByText('$289.000 COP')).toHaveClass('price-tag--lg');
   });
+
+  it('renders default props for Badge, Button, PriceTag, and Spinner', () => {
+    render(
+      <div>
+        <Badge>Default</Badge>
+        <Button>Default button</Button>
+        <PriceTag amountInCents={1500000} />
+        <Spinner />
+      </div>,
+    );
+
+    expect(screen.getByText('Default')).toHaveClass('badge--neutral');
+    expect(screen.getByRole('button', { name: 'Default button' })).toHaveClass('btn--primary');
+    expect(screen.getByText('$15.000 COP')).toHaveClass('price-tag--md');
+    expect(screen.getByRole('status', { name: 'Loading' })).toHaveClass('spinner--md');
+  });
 });

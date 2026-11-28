@@ -416,10 +416,11 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M6 — Frontend Jest Unit Test Suite (>80% Coverage)
 - **Branch:** `test/frontend-unit-tests`
+- **Spec:** `docs/specs/m6-frontend-unit-tests.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M6.1` — `test(frontend): add unit tests for validators, formatters, Redux slices, and localStorage persistence`
-  - [ ] `M6.2` — `test(frontend): add unit tests for API clients and Payment Gateway tokenizer`
-  - [ ] `M6.3` — `test(frontend): add component and integration tests for Atomic Design UI and 5-step checkout flow`
+  - [x] `M6.1` — `test(frontend): expand unit tests for storage resilience, validators, and Redux slices`
+  - [x] `M6.2` — `test(frontend): expand edge-case unit tests for API client and direct card tokenizer`
+  - [x] `M6.3` — `test(frontend): expand component and integration tests for Atomic UI and 5-step checkout edge cases`
 - **Verification Gate:** `npm test -- --coverage` passes with **>80%** statements, branches, functions, and lines; `build-storybook` remains green.
 
 ### M7 — AWS CDK Infrastructure & Live Deployment
