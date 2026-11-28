@@ -47,16 +47,24 @@ export function toDomainCustomer(row: PrismaCustomer): Result<Customer, Validati
 
 export function toDomainTransaction(row: PrismaTransaction): Result<Transaction, ValidationError> {
   const productAmount = MoneyCents.fromBigInt(row.productAmountInCents);
-  if (!productAmount.ok) return productAmount;
+  if (!productAmount.ok) {
+    return productAmount;
+  }
 
   const baseFee = MoneyCents.fromBigInt(row.baseFeeInCents);
-  if (!baseFee.ok) return baseFee;
+  if (!baseFee.ok) {
+    return baseFee;
+  }
 
   const deliveryFee = MoneyCents.fromBigInt(row.deliveryFeeInCents);
-  if (!deliveryFee.ok) return deliveryFee;
+  if (!deliveryFee.ok) {
+    return deliveryFee;
+  }
 
   const totalAmount = MoneyCents.fromBigInt(row.totalAmountInCents);
-  if (!totalAmount.ok) return totalAmount;
+  if (!totalAmount.ok) {
+    return totalAmount;
+  }
 
   const address = DeliveryAddress.create({
     address: row.shippingAddress,
@@ -64,7 +72,9 @@ export function toDomainTransaction(row: PrismaTransaction): Result<Transaction,
     region: row.shippingRegion,
     postalCode: row.shippingPostalCode,
   });
-  if (!address.ok) return address;
+  if (!address.ok) {
+    return address;
+  }
 
   if (!isTransactionStatus(row.status)) {
     return err(new ValidationError(`Unsupported transaction status: ${String(row.status)}`));
@@ -107,7 +117,9 @@ export function toDomainDelivery(row: PrismaDelivery): Result<Delivery, Validati
     region: row.region,
     postalCode: row.postalCode,
   });
-  if (!address.ok) return address;
+  if (!address.ok) {
+    return address;
+  }
 
   if (!isDeliveryStatus(row.status)) {
     return err(new ValidationError(`Unsupported delivery status: ${String(row.status)}`));

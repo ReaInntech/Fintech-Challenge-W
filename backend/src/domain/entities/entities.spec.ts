@@ -10,7 +10,9 @@ describe('Domain Entities', () => {
   describe('Product', () => {
     const validPrice = MoneyCents.create(15900000);
     const zeroPrice = MoneyCents.create(0);
-    if (!validPrice.ok || !zeroPrice.ok) throw new Error('Invalid fixture');
+    if (!validPrice.ok || !zeroPrice.ok) {
+      throw new Error('Invalid fixture');
+    }
 
     const baseProps = {
       id: '22222222-2222-2222-2222-222222222222',
@@ -27,7 +29,9 @@ describe('Domain Entities', () => {
     it('creates valid products, checks stock, and calculates subtotals', () => {
       const result = Product.create(baseProps);
       expect(result.ok).toBe(true);
-      if (!result.ok) return;
+      if (!result.ok) {
+        return;
+      }
 
       expect(result.value.hasStockFor(2)).toBe(true);
       expect(result.value.hasStockFor(4)).toBe(false);
@@ -96,7 +100,9 @@ describe('Domain Entities', () => {
       region: 'Cundinamarca',
       postalCode: '110111',
     });
-    if (!address.ok) throw new Error('Invalid fixture');
+    if (!address.ok) {
+      throw new Error('Invalid fixture');
+    }
 
     const baseProps = {
       id: '44444444-4444-4444-4444-444444444444',

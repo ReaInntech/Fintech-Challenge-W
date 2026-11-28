@@ -56,16 +56,22 @@ describe('MoneyCents', () => {
     const price = MoneyCents.create(15900000);
     const fee = MoneyCents.create(300000);
     expect(price.ok && fee.ok).toBe(true);
-    if (!price.ok || !fee.ok) return;
+    if (!price.ok || !fee.ok) {
+      return;
+    }
 
     const multiplied = price.value.multiply(2);
     expect(multiplied.ok).toBe(true);
-    if (!multiplied.ok) return;
+    if (!multiplied.ok) {
+      return;
+    }
     expect(multiplied.value.cents).toBe(31800000);
 
     const summed = multiplied.value.add(fee.value);
     expect(summed.ok).toBe(true);
-    if (!summed.ok) return;
+    if (!summed.ok) {
+      return;
+    }
     expect(summed.value.cents).toBe(32100000);
     expect(summed.value.equals(MoneyCents.create(32100000).ok ? summed.value : fee.value)).toBe(
       true,

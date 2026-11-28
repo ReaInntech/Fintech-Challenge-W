@@ -48,4 +48,3 @@ describe('http-result.mapper', () => {
     }
   });
 });
-

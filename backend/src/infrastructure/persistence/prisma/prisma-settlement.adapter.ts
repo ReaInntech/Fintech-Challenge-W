@@ -163,9 +163,13 @@ export class PrismaSettlementAdapter implements SettlementPort {
     }
 
     const mappedTx = toDomainTransaction(existingTx);
-    if (!mappedTx.ok) return mappedTx;
+    if (!mappedTx.ok) {
+      return mappedTx;
+    }
     const mappedDelivery = toDomainDelivery(existingDelivery);
-    if (!mappedDelivery.ok) return mappedDelivery;
+    if (!mappedDelivery.ok) {
+      return mappedDelivery;
+    }
 
     return ok({
       transaction: mappedTx.value,
@@ -193,9 +197,13 @@ export class PrismaSettlementAdapter implements SettlementPort {
       }
 
       const mappedTx = toDomainTransaction(existingTx);
-      if (!mappedTx.ok) return mappedTx;
+      if (!mappedTx.ok) {
+        return mappedTx;
+      }
       const mappedDelivery = toDomainDelivery(existingDelivery);
-      if (!mappedDelivery.ok) return mappedDelivery;
+      if (!mappedDelivery.ok) {
+        return mappedDelivery;
+      }
 
       return ok({
         transaction: mappedTx.value,

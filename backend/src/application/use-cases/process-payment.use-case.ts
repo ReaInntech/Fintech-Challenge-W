@@ -98,7 +98,9 @@ export class ProcessPaymentUseCase {
         this.customerRepository.findById(transaction.customerId),
       ]);
 
-      if (!productResult.ok) return productResult;
+      if (!productResult.ok) {
+        return productResult;
+      }
       if (!productResult.value) {
         return err(new NotFoundError('Product', transaction.productId));
       }
@@ -112,7 +114,9 @@ export class ProcessPaymentUseCase {
         );
       }
 
-      if (!customerResult.ok) return customerResult;
+      if (!customerResult.ok) {
+        return customerResult;
+      }
       if (!customerResult.value) {
         return err(new NotFoundError('Customer', transaction.customerId));
       }

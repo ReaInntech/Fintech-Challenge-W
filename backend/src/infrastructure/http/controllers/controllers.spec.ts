@@ -101,7 +101,9 @@ function makeFixtures() {
     createdAt: NOW,
     updatedAt: NOW,
   });
-  if (!product.ok || !customer.ok || !tx.ok || !delivery.ok) throw new Error('fixture');
+  if (!product.ok || !customer.ok || !tx.ok || !delivery.ok) {
+    throw new Error('fixture');
+  }
   return {
     product: product.value,
     customer: customer.value,
