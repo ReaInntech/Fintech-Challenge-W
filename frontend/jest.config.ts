@@ -7,6 +7,7 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': '<rootDir>/__mocks__/styleMock.ts',
+    '(.*/)?runtime-config$': '<rootDir>/__mocks__/runtimeConfigMock.ts',
   },
   transform: {
     '^.+\\.tsx?$': [
@@ -27,6 +28,7 @@ const config: Config = {
     '!src/**/*.stories.tsx',
     '!src/**/index.ts',
     '!src/vite-env.d.ts',
+    '!src/features/payment/runtime-config.ts',
   ],
   coverageDirectory: './coverage',
   coverageThreshold: {

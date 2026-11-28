@@ -1,7 +1,11 @@
+import { Provider } from 'react-redux';
+import { store } from './app/store';
+import { StorefrontPage } from './components/pages';
+
 export function App() {
   return (
-    <main className="store-shell">
-      <h1>NovaGear Store</h1>
-    </main>
+    <Provider store={store}>
+      <StorefrontPage />
+    </Provider>
   );
 }

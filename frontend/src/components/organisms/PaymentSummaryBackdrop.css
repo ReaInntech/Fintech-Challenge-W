@@ -1,0 +1,230 @@
+.payment-backdrop {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, #0f766e 0%, #115e59 60%, #134e4a 100%);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.payment-backdrop__back-layer {
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.payment-backdrop__top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.payment-backdrop__eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-brand-soft);
+}
+
+.payment-backdrop__title {
+  margin: 0.125rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.payment-backdrop__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.payment-backdrop__back-btn {
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-backdrop__back-btn--subtle {
+  background: transparent;
+}
+
+.payment-backdrop__back-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.payment-backdrop__context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.payment-backdrop__product-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.payment-backdrop__thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.payment-backdrop__product-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.payment-backdrop__product-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.payment-backdrop__product-qty {
+  font-size: 0.8125rem;
+  color: var(--color-brand-soft);
+}
+
+.payment-backdrop__details-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.payment-backdrop__detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.payment-backdrop__detail-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-brand-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.payment-backdrop__detail-value {
+  font-size: 0.875rem;
+  color: #f8fafc;
+}
+
+.payment-backdrop__card-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.payment-backdrop__sheet {
+  background: var(--color-surface-card);
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.18);
+}
+
+.payment-backdrop__handle {
+  width: 44px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  margin: 0 auto;
+}
+
+.payment-backdrop__sheet-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.payment-backdrop__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.payment-backdrop__alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.payment-backdrop__alert--warning {
+  background: var(--color-warning-bg);
+}
+
+.payment-backdrop__alert--error {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.payment-backdrop__alert-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-primary);
+}
+
+.payment-backdrop__alert--error .payment-backdrop__alert-text {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.payment-backdrop__cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.payment-backdrop__security-note {
+  margin: 0;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+@media (min-width: 640px) {
+  .payment-backdrop__back-layer {
+    padding: var(--space-6);
+  }
+
+  .payment-backdrop__details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .payment-backdrop__sheet {
+    padding: var(--space-4) var(--space-6) var(--space-6);
+  }
+}
