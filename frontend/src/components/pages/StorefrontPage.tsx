@@ -230,12 +230,13 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   };
 
   const handleConfirmPay = async () => {
-    const cardSnapshot = ephemeralCardRef.current;
-    if (!selectedProduct || !cardSnapshot || checkout.requiresCardReentry) {
+    if (!selectedProduct || !ephemeralCardRef.current || checkout.requiresCardReentry) {
       dispatch(setCheckoutError('Please re-enter your credit card details before paying.'));
       return;
     }
 
+    // Retain only non-sensitive installments across subsequent Backend API calls
+    const installments = ephemeralCardRef.current.installments;
     setIsSubmittingPayment(true);
     dispatch(startPaymentProcessing());
 
@@ -244,10 +245,15 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       setCheckoutConfig(config);
 
       let tokenized: TokenizedCardResult;
+      let cardToTokenize: EphemeralCardInput | null = ephemeralCardRef.current;
+      if (!cardToTokenize) {
+        throw new Error('Please re-enter your credit card details before paying.');
+      }
       try {
-        tokenized = await depsRef.current.tokenizeCardDirect(cardSnapshot);
+        tokenized = await depsRef.current.tokenizeCardDirect(cardToTokenize);
       } finally {
-        // ADR-025: Immediately wipe raw PAN/CVC from ephemeral memory after tokenization attempt
+        // ADR-025: Immediately release all references to raw PAN/CVC after tokenization attempt
+        cardToTokenize = null;
         clearEphemeralCard();
       }
 
@@ -278,7 +284,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         cardToken: tokenized.cardToken,
         acceptanceToken: config.acceptanceToken,
         acceptPersonalAuthToken: config.personalDataAuthToken ?? undefined,
-        installments: cardSnapshot.installments,
+        installments,
         cardBrand: tokenized.brand,
         cardLastFour: tokenized.lastFour,
       });
