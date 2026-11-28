@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import { PersistenceModule } from './infrastructure/persistence/prisma';
 
 @Module({
-  imports: [],
+  imports: [PersistenceModule],
   controllers: [],
   providers: [],
 })

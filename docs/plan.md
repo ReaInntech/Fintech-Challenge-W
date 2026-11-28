@@ -353,12 +353,13 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M1 — Backend Domain Core, ROP & Prisma Persistence
 - **Branch:** `feat/backend-domain-prisma`
+- **Spec:** `docs/specs/m1-backend-domain-prisma.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M1.1` — `chore(backend): scaffold NestJS TypeScript project with strict lint and Jest config`
-  - [ ] `M1.2` — `feat(backend): implement ROP Result/Either utilities and domain error hierarchy`
-  - [ ] `M1.3` — `feat(backend): define core domain entities and value objects` (`Product`, `Customer`, `Transaction`, `Delivery`, `MoneyCents`, `TransactionStatus`)
-  - [ ] `M1.4` — `feat(backend): configure Prisma PostgreSQL schema, initial migration, and COP product seed` (5 dummy COP products)
-  - [ ] `M1.5` — `feat(backend): implement outbound repository ports and Prisma persistence adapters` (including atomic conditional stock decrement)
+  - [x] `M1.1` — `chore(backend): scaffold NestJS TypeScript project with strict lint and Jest config`
+  - [x] `M1.2` — `feat(backend): implement ROP Result/Either utilities and domain error hierarchy`
+  - [x] `M1.3` — `feat(backend): define core domain entities and value objects` (`Product`, `Customer`, `Transaction`, `Delivery`, `MoneyCents`, `TransactionStatus`)
+  - [x] `M1.4` — `feat(backend): configure Prisma PostgreSQL schema, initial migration, and COP product seed` (5 dummy COP products)
+  - [x] `M1.5` — `feat(backend): implement outbound repository ports and Prisma persistence adapters` (including atomic conditional stock decrement)
 - **Verification Gate:** `prisma migrate dev` + `prisma db seed` succeed against local Postgres; `npm run build` passes with zero errors.
 
 ### M2 — Backend Payment Gateway Adapter, Use Cases & REST API

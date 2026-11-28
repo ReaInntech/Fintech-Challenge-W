@@ -1,6 +1,6 @@
 # Milestone Spec: M1 — Backend Domain Core, ROP & Prisma Persistence
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `feat/backend-domain-prisma`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-011`–`ADR-016`)  
@@ -100,9 +100,9 @@ Scaffold the NestJS TypeScript Backend under `backend/`, implement the pure Hexa
 
 ## 5. Mini-Tasks (Commits on `feat/backend-domain-prisma`)
 
-- [ ] `M1.0` — `docs(sdd): finalize M1 spec and record backend architectural ADRs`
-- [ ] `M1.1` — `chore(backend): scaffold NestJS TypeScript project with strict lint and Jest config`
-- [ ] `M1.2` — `feat(backend): implement ROP Result/Either utilities and domain error hierarchy`
-- [ ] `M1.3` — `feat(backend): define core domain entities and value objects`
-- [ ] `M1.4` — `feat(backend): configure Prisma PostgreSQL schema, initial migration, and COP product seed`
-- [ ] `M1.5` — `feat(backend): implement outbound repository ports and Prisma persistence adapters`
+- [x] `M1.0` — `docs(sdd): finalize M1 spec and record backend architectural ADRs` (`4f52afd`)
+- [x] `M1.1` — `chore(backend): scaffold NestJS TypeScript project with strict lint and Jest config` (`ac2c23e`)
+- [x] `M1.2` — `feat(backend): implement ROP Result/Either utilities and domain error hierarchy` (`4378013`)
+- [x] `M1.3` — `feat(backend): define core domain entities and value objects` (`e8aee39`)
+- [x] `M1.4` — `feat(backend): configure Prisma PostgreSQL schema, initial migration, and COP product seed` (`2ed3365`)
+- [x] `M1.5` — `feat(backend): implement outbound repository ports and Prisma persistence adapters`
