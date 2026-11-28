@@ -1,0 +1,138 @@
+.status-panel {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.status-panel__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.status-panel--approved .status-panel__icon {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status-panel--declined .status-panel__icon {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.status-panel__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.status-panel__message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-ink-secondary);
+  max-width: 42ch;
+}
+
+.status-panel__ref {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+.status-panel__summary {
+  width: 100%;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-canvas);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: left;
+}
+
+.status-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.status-panel__row dt {
+  color: var(--color-ink-secondary);
+}
+
+.status-panel__row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  word-break: break-word;
+  text-align: right;
+}
+
+.status-panel__card-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-panel__delivery {
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-soft);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.status-panel__delivery-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.status-panel__delivery-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.status-panel__delivery-code,
+.status-panel__delivery-address {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-secondary);
+}
+
+.status-panel__actions {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .status-panel {
+    padding: var(--space-8) var(--space-6);
+  }
+}
