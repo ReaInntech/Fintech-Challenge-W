@@ -1,0 +1,114 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  ERROR
+  VOIDED
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  IN_TRANSIT
+  DELIVERED
+}
+
+enum CardBrand {
+  VISA
+  MASTERCARD
+}
+
+model Product {
+  id           String        @id @default(uuid()) @db.Uuid
+  sku          String        @unique @db.VarChar(64)
+  name         String        @db.VarChar(150)
+  description  String        @db.Text
+  priceInCents BigInt        @map("price_in_cents")
+  imageUrl     String        @map("image_url") @db.VarChar(255)
+  stock        Int
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+  deliveries   Delivery[]
+
+  @@map("products")
+}
+
+model Customer {
+  id           String        @id @default(uuid()) @db.Uuid
+  fullName     String        @map("full_name") @db.VarChar(150)
+  email        String        @unique @db.VarChar(255)
+  phone        String        @db.VarChar(30)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+  deliveries   Delivery[]
+
+  @@map("customers")
+}
+
+model Transaction {
+  id                   String            @id @default(uuid()) @db.Uuid
+  reference            String            @unique @db.VarChar(64)
+  productId            String            @map("product_id") @db.Uuid
+  customerId           String            @map("customer_id") @db.Uuid
+  quantity             Int
+  productAmountInCents BigInt            @map("product_amount_in_cents")
+  baseFeeInCents       BigInt            @map("base_fee_in_cents")
+  deliveryFeeInCents   BigInt            @map("delivery_fee_in_cents")
+  totalAmountInCents   BigInt            @map("total_amount_in_cents")
+  currency             String            @default("COP") @db.VarChar(3)
+  status               TransactionStatus @default(PENDING)
+  gatewayTransactionId String?           @unique @map("gateway_transaction_id") @db.VarChar(128)
+  gatewayStatusMessage String?           @map("gateway_status_message") @db.VarChar(255)
+  cardBrand            CardBrand?        @map("card_brand")
+  cardLastFour         String?           @map("card_last_four") @db.VarChar(4)
+  installments         Int               @default(1)
+  shippingAddress      String            @map("shipping_address") @db.VarChar(200)
+  shippingCity         String            @map("shipping_city") @db.VarChar(100)
+  shippingRegion       String            @map("shipping_region") @db.VarChar(100)
+  shippingPostalCode   String            @map("shipping_postal_code") @db.VarChar(20)
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  product  Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  delivery Delivery?
+
+  @@index([customerId])
+  @@index([productId])
+  @@index([status])
+  @@map("transactions")
+}
+
+model Delivery {
+  id            String         @id @default(uuid()) @db.Uuid
+  transactionId String         @unique @map("transaction_id") @db.Uuid
+  customerId    String         @map("customer_id") @db.Uuid
+  productId     String         @map("product_id") @db.Uuid
+  quantity      Int
+  address       String         @db.VarChar(200)
+  city          String         @db.VarChar(100)
+  region        String         @db.VarChar(100)
+  postalCode    String         @map("postal_code") @db.VarChar(20)
+  status        DeliveryStatus @default(ASSIGNED)
+  trackingCode  String         @unique @map("tracking_code") @db.VarChar(64)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([customerId])
+  @@map("deliveries")
+}
