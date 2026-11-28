@@ -115,3 +115,8 @@
 - **Status:** Accepted (`M3`)
 - **Decision:** Keep `backend/jest.config.ts` strict coverage collection (excluding only entrypoints `main.ts`, `lambda.ts`, `*.module.ts`, and `index.ts` barrels) with enforced global `>= 80%` thresholds across statements, branches, functions, and lines, using pure port/Prisma mocks without requiring a live Docker database.
 - **Justification:** Ensures controllers, DTOs, config, repositories, use cases, domain entities, and ROP helpers are all genuinely covered above 80% while running deterministically in under 5 seconds in local dev and GitHub Actions CI.
+
+## ADR-023: Shared ESLint/Prettier Standards with Hexagonal Boundary Guard & GitHub Actions CI
+- **Status:** Accepted (`M3.5`)
+- **Decision:** Standardize monorepo formatting via root `.prettierrc` (`singleQuote`, `trailingComma: 'all'`, `semi`, `printWidth: 100`, `endOfLine: 'lf'`), enforce strict ESLint rules (`eqeqeq`, `curly`, `prefer-const`, `no-var`, `no-console`, `no-explicit-any`, `no-floating-promises`) plus automated `no-restricted-imports` Hexagonal Architecture boundary checks, and run a least-privilege (`permissions: contents: read`) GitHub Actions CI pipeline (`.github/workflows/ci.yml`) covering `security-hygiene`, `backend-ci`, and auto-activating `frontend-ci` / `infra-ci` jobs on Node.js 22.
+- **Justification:** Automates code-quality, architectural-boundary, secret-hygiene, production dependency (`npm audit --omit=dev --audit-level=high`), and `>= 80%` Jest coverage gates on every Pull Request before merge.
