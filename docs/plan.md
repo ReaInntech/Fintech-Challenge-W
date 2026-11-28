@@ -385,9 +385,10 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M3.5 — GitHub Actions CI & Standard Linting Baseline
 - **Branch:** `chore/ci-lint-pipeline`
+- **Spec:** `docs/specs/m3.5-ci-lint-pipeline.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M3.5.1` — `chore(lint): define shared ESLint and Prettier standards and format check scripts` (strict TypeScript/Prettier rules, `format:check`, Hexagonal boundary check)
-  - [ ] `M3.5.2` — `ci(github): add GitHub Actions workflow for lint, tests, coverage (>80%), and security checks` (runs on PRs and pushes to `main`; covers `backend/` immediately and enables `frontend/` + `infra/` automatically as they are added)
+  - [x] `M3.5.1` — `chore(lint): define shared Prettier and strict ESLint standards with Hexagonal boundary rules` (strict TypeScript/Prettier rules, `format:check`, Hexagonal boundary check)
+  - [x] `M3.5.2` — `ci(github): add GitHub Actions workflow for lint, tests, coverage (>80%), and security hygiene` (runs on PRs and pushes to `main`; covers `backend/` immediately and enables `frontend/` + `infra/` automatically as they are added)
 - **Verification Gate:** GitHub Actions CI workflow passes green on the PR (lint, format check, build, Jest >80% coverage, and secret/confidentiality checks).
 
 ### M4 — Frontend Foundation, Redux Toolkit, Atomic Design & Storybook

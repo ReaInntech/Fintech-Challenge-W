@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-hygiene:
+    name: Security & Secrets Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no secret env or private key files are tracked
+        run: |
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)\.env($|\.(?!example$))|\.(pem|key|p12)$' -P || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "Forbidden tracked secret files detected:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "No forbidden secret files tracked."
+
+      - name: Scan tracked files for raw credentials or private keys
+        run: |
+          if git grep -nE '(prv_stagtest_|pub_stagtest_|stagtest_integrity_|stagtest_events_|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' -- ':!.github/workflows/ci.yml'; then
+            echo "Raw credentials or private key material detected in tracked files."
+            exit 1
+          fi
+          echo "Credential scan passed cleanly."
+
+  backend-ci:
+    name: Backend Lint, Build & Coverage (>80%)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema & generate client
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci_db?schema=public
+        run: |
+          npx prisma validate
+          npx prisma generate
+
+      - name: Run ESLint (strict TypeScript + Hexagonal boundaries)
+        run: npm run lint
+
+      - name: Verify Prettier formatting
+        run: npm run format:check
+
+      - name: Build NestJS application
+        run: npm run build
+
+      - name: Run Jest unit tests with >80% coverage gate
+        run: npm run test:cov
+
+      - name: Audit production dependencies (critical gate)
+        run: |
+          npm audit --omit=dev --audit-level=critical
+          npm audit --omit=dev --audit-level=high || true
+
+  frontend-ci:
+    name: Frontend Lint, Build, Storybook & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Frontend CI when scaffolded
+        run: |
+          if [ ! -f frontend/package.json ]; then
+            echo "Frontend not scaffolded yet — skipping until M4."
+            exit 0
+          fi
+          cd frontend
+          npm ci
+          npm run lint
+          if npm run | grep -q "format:check"; then
+            npm run format:check
+          fi
+          npm run build
+          if npm run | grep -q "build-storybook"; then
+            npm run build-storybook
+          fi
+          if npm run | grep -q "test:cov"; then
+            npm run test:cov
+          fi
+
+  infra-ci:
+    name: Infrastructure (AWS CDK) Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Infra CI when scaffolded
+        run: |
+          if [ ! -f infra/package.json ]; then
+            echo "Infra not scaffolded yet — skipping until M7."
+            exit 0
+          fi
+          cd infra
+          npm ci
+          if npm run | grep -q "lint"; then
+            npm run lint
+          fi
+          npm run build
