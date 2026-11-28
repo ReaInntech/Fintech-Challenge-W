@@ -376,11 +376,19 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M3 — Backend Jest Unit Test Suite (>80% Coverage)
 - **Branch:** `test/backend-unit-tests`
+- **Spec:** `docs/specs/m3-backend-unit-tests.md`
 - **Mini-tasks (Commits):**
   - [ ] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects`
-  - [ ] `M3.2` — `test(backend): add unit tests for checkout, payment settlement, and webhook use cases` (happy path, out-of-stock, invalid state transitions, gateway errors, idempotency)
-  - [ ] `M3.3` — `test(backend): add unit tests for payment gateway adapter, repositories, and HTTP controllers`
-- **Verification Gate:** `npm test -- --coverage` passes with **>80%** statements, branches, functions, and lines.
+  - [ ] `M3.2` — `test(backend): add unit tests for query, status sync, payment, and webhook use cases` (happy path, out-of-stock, invalid state transitions, gateway errors, idempotency)
+  - [ ] `M3.3` — `test(backend): add unit tests for config, Prisma repositories, gateway adapter, and HTTP controllers`
+- **Verification Gate:** `npm run test:cov` passes with **>80%** statements, branches, functions, and lines.
+
+### M3.5 — GitHub Actions CI & Standard Linting Baseline
+- **Branch:** `chore/ci-lint-pipeline`
+- **Mini-tasks (Commits):**
+  - [ ] `M3.5.1` — `chore(lint): define shared ESLint and Prettier standards and format check scripts` (strict TypeScript/Prettier rules, `format:check`, Hexagonal boundary check)
+  - [ ] `M3.5.2` — `ci(github): add GitHub Actions workflow for lint, tests, coverage (>80%), and security checks` (runs on PRs and pushes to `main`; covers `backend/` immediately and enables `frontend/` + `infra/` automatically as they are added)
+- **Verification Gate:** GitHub Actions CI workflow passes green on the PR (lint, format check, build, Jest >80% coverage, and secret/confidentiality checks).
 
 ### M4 — Frontend Foundation, Redux Toolkit, Atomic Design & Storybook
 - **Branch:** `feat/frontend-foundation-storybook`
