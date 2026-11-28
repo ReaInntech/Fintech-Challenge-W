@@ -100,6 +100,7 @@ const checkoutSlice = createSlice({
       state.step = 'PRODUCT_CATALOG';
       state.selectedProductId = null;
       state.quantity = 1;
+      state.customerDelivery = EMPTY_CUSTOMER_DELIVERY;
       state.cardSummary = null;
       state.activeTransactionId = null;
       state.activeTransactionReference = null;

@@ -8,5 +8,12 @@ export interface SpinnerProps {
 }
 
 export function Spinner({ size = 'md', label = 'Loading' }: SpinnerProps) {
-  return <span className={`spinner spinner--${size}`} role="status" aria-label={label} />;
+  return (
+    <span
+      className={`spinner spinner--${size}`}
+      role="status"
+      aria-live="polite"
+      aria-label={label}
+    />
+  );
 }

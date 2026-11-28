@@ -41,7 +41,7 @@ describe('Atomic Design — Molecules', () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
-  it('renders ProductCard, allows selecting quantity, and disables CTA when out of stock', async () => {
+  it('renders ProductCard, resets quantity on product change, clamps stock, and disables CTA when out of stock', async () => {
     const user = userEvent.setup();
     const onPay = jest.fn();
 
@@ -54,11 +54,21 @@ describe('Atomic Design — Molecules', () => {
     await user.click(screen.getByRole('button', { name: 'Pay with credit card' }));
     expect(onPay).toHaveBeenCalledWith(SAMPLE_PRODUCT.id, 2);
 
+    // Switching to another product resets quantity back to 1 cleanly without useEffect
+    rerender(
+      <ProductCard
+        product={{ ...SAMPLE_PRODUCT, id: '33333333-3333-4333-8333-333333333333', stock: 5 }}
+        onPayWithCreditCard={onPay}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Pay with credit card' }));
+    expect(onPay).toHaveBeenLastCalledWith('33333333-3333-4333-8333-333333333333', 1);
+
     rerender(<ProductCard product={{ ...SAMPLE_PRODUCT, stock: 0 }} onPayWithCreditCard={onPay} />);
     expect(screen.getByRole('button', { name: 'Out of stock' })).toBeDisabled();
   });
 
-  it('renders CostBreakdownRow and StepIndicator across checkout steps', () => {
+  it('renders CostBreakdownRow and 5-step StepIndicator across checkout states', () => {
     const { rerender } = render(
       <div>
         <CostBreakdownRow label="Product subtotal" subtitle="2 items" amountInCents={31800000} />
@@ -71,7 +81,10 @@ describe('Atomic Design — Molecules', () => {
     expect(screen.getByText('$333.000 COP')).toBeInTheDocument();
     expect(screen.getByText('Summary').closest('li')).toHaveAttribute('aria-current', 'step');
 
+    rerender(<StepIndicator currentStep="PROCESSING" />);
+    expect(screen.getByText('Paying').closest('li')).toHaveAttribute('aria-current', 'step');
+
     rerender(<StepIndicator currentStep="FINAL_STATUS" />);
-    expect(screen.getByText('Status').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('Done').closest('li')).toHaveAttribute('aria-current', 'step');
   });
 });

@@ -39,6 +39,13 @@ export function saveCheckoutState(
     return;
   }
 
+  // Minimize PII retention: once checkout finishes or returns to catalog with no active
+  // transaction, clear persisted customer/delivery details from localStorage.
+  if (state.step === 'PRODUCT_CATALOG' && !state.activeTransactionId) {
+    clearCheckoutState(storage);
+    return;
+  }
+
   const sanitized: PersistedCheckoutPayload = {
     version: 1,
     step: state.step,

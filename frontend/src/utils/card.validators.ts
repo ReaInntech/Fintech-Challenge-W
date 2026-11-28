@@ -52,7 +52,7 @@ export function validateLuhn(rawCardNumber: string): boolean {
 }
 
 export function formatCardNumber(rawValue: string): string {
-  const digits = stripDigits(rawValue).slice(0, 16);
+  const digits = stripDigits(rawValue).slice(0, 19);
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 

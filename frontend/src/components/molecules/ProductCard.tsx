@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ProductItem } from '../../features/products/products.types';
 import { Badge, Button, PriceTag } from '../atoms';
 import { QuantitySelector } from './QuantitySelector';
@@ -10,17 +10,14 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({ product, onPayWithCreditCard }: ProductCardProps) {
-  const [quantity, setQuantity] = useState<number>(product.stock > 0 ? 1 : 0);
+  const [selection, setSelection] = useState<{ productId: string; value: number }>({
+    productId: product.id,
+    value: 1,
+  });
 
-  useEffect(() => {
-    if (product.stock <= 0) {
-      setQuantity(0);
-    } else if (quantity < 1) {
-      setQuantity(1);
-    } else if (quantity > product.stock) {
-      setQuantity(product.stock);
-    }
-  }, [product.stock, quantity]);
+  const baseQuantity = selection.productId === product.id ? selection.value : 1;
+  const effectiveQuantity =
+    product.stock <= 0 ? 0 : Math.min(Math.max(1, baseQuantity), product.stock);
 
   const outOfStock = product.stock <= 0;
   const stockTone = outOfStock ? 'danger' : product.stock <= 3 ? 'warning' : 'success';
@@ -52,9 +49,9 @@ export function ProductCard({ product, onPayWithCreditCard }: ProductCardProps) 
         <div className="product-card__pricing">
           <PriceTag amountInCents={product.priceInCents} size="lg" />
           <QuantitySelector
-            value={quantity}
+            value={effectiveQuantity}
             max={product.stock}
-            onChange={setQuantity}
+            onChange={(nextValue) => setSelection({ productId: product.id, value: nextValue })}
             disabled={outOfStock}
           />
         </div>
@@ -63,7 +60,7 @@ export function ProductCard({ product, onPayWithCreditCard }: ProductCardProps) 
           variant="primary"
           fullWidth
           disabled={outOfStock}
-          onClick={() => onPayWithCreditCard(product.id, Math.max(1, quantity))}
+          onClick={() => onPayWithCreditCard(product.id, Math.max(1, effectiveQuantity))}
         >
           {outOfStock ? 'Out of stock' : 'Pay with credit card'}
         </Button>

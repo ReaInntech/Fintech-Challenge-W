@@ -131,6 +131,7 @@ describe('Redux Store & Slices', () => {
 
     store.dispatch(resetCheckoutToCatalog());
     expect(store.getState().checkout.step).toBe('PRODUCT_CATALOG');
-    expect(store.getState().checkout.customerDelivery.email).toBe('laura@example.com');
+    expect(store.getState().checkout.customerDelivery.email).toBe('');
+    expect(window.localStorage.getItem('checkout_app_state_v1')).toBeNull();
   });
 });

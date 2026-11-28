@@ -4,7 +4,7 @@
 
 .step-indicator__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-1);
   list-style: none;
   margin: 0;
@@ -45,7 +45,7 @@
 }
 
 .step-indicator__label {
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 600;
   text-align: center;
 }

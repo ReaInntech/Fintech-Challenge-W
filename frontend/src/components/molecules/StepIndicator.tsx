@@ -10,7 +10,8 @@ const STEPS: readonly StepMeta[] = [
   { index: 1, label: 'Product' },
   { index: 2, label: 'Card' },
   { index: 3, label: 'Summary' },
-  { index: 4, label: 'Status' },
+  { index: 4, label: 'Paying' },
+  { index: 5, label: 'Done' },
 ];
 
 function stepToIndex(step: CheckoutStep): number {
@@ -22,8 +23,9 @@ function stepToIndex(step: CheckoutStep): number {
     case 'PAYMENT_SUMMARY':
       return 3;
     case 'PROCESSING':
-    case 'FINAL_STATUS':
       return 4;
+    case 'FINAL_STATUS':
+      return 5;
   }
 }
 

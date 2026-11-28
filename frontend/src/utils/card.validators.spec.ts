@@ -25,9 +25,10 @@ describe('Credit Card Validators & Formatters', () => {
     expect(validateLuhn('1234')).toBe(false);
   });
 
-  it('formats card numbers and expiry inputs cleanly', () => {
+  it('formats card numbers up to 19 digits and expiry inputs cleanly', () => {
     expect(stripDigits('4242-4242 4242')).toBe('424242424242');
-    expect(formatCardNumber('4242424242424242999')).toBe('4242 4242 4242 4242');
+    expect(formatCardNumber('4242424242424242')).toBe('4242 4242 4242 4242');
+    expect(formatCardNumber('424242424242424212399')).toBe('4242 4242 4242 4242 123');
     expect(formatExpiryInput('12')).toBe('12');
     expect(formatExpiryInput('1229')).toBe('12/29');
   });

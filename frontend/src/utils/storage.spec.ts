@@ -102,4 +102,25 @@ describe('Safe localStorage persistence', () => {
     clearCheckoutState();
     expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY)).toBeNull();
   });
+
+  it('clears persisted PII from localStorage when returning to PRODUCT_CATALOG', () => {
+    saveCheckoutState({
+      ...initialCheckoutState,
+      step: 'PAYMENT_MODAL',
+      selectedProductId: 'prod-1',
+      customerDelivery: {
+        fullName: 'Laura Gomez',
+        email: 'laura@example.com',
+        phone: '+573001234567',
+        address: 'Calle 100 # 15-20',
+        city: 'Bogota',
+        region: 'Cundinamarca',
+        postalCode: '110111',
+      },
+    });
+    expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY)).not.toBeNull();
+
+    saveCheckoutState({ ...initialCheckoutState, step: 'PRODUCT_CATALOG' });
+    expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY)).toBeNull();
+  });
 });
