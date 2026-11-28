@@ -1,6 +1,6 @@
 # Milestone Spec: M3 — Backend Jest Unit Test Suite (>80% Coverage)
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `test/backend-unit-tests`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-022`)  
@@ -61,8 +61,8 @@ Expand the Backend Jest unit test suite from its post-M2 baseline (`50.65%` stat
 
 ## 4. Mini-Tasks (Commits on `test/backend-unit-tests`)
 
-- [ ] `M3.0` — `docs(sdd): finalize M3 backend unit test spec`
-- [ ] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects`
-- [ ] `M3.2` — `test(backend): add unit tests for query, status sync, payment, and webhook use cases`
-- [ ] `M3.3` — `test(backend): add unit tests for config, Prisma repositories, gateway adapter, and HTTP controllers`
+- [x] `M3.0` — `docs(sdd): finalize M3 spec and add GitHub Actions CI milestone to plan` (`1ed4194`)
+- [x] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects` (`59a7633`)
+- [x] `M3.2` — `test(backend): add unit tests for query, status sync, payment, and webhook use cases` (`91961aa`)
+- [x] `M3.3` — `test(backend): add unit tests for config, Prisma repositories, gateway adapter, and HTTP controllers`
 

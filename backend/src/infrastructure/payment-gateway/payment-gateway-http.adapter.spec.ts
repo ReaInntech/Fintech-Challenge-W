@@ -197,4 +197,74 @@ describe('PaymentGatewayHttpAdapter', () => {
       expect(failed.error).toBeInstanceOf(PaymentGatewayError);
     }
   });
+
+  it('handles missing acceptance token, non-JSON responses, timeouts, and unsupported statuses', async () => {
+    const adapter = new PaymentGatewayHttpAdapter(buildConfig());
+
+    // Missing acceptance token
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: jest.fn().mockResolvedValue(JSON.stringify({ data: {} })),
+    });
+    expect((await adapter.getMerchantAcceptance()).ok).toBe(false);
+
+    // Non-JSON body
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: jest.fn().mockResolvedValue('not-json'),
+    });
+    expect((await adapter.getTransactionStatus('gw-1')).ok).toBe(false);
+
+    // Unsupported gateway status
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: jest.fn().mockResolvedValue(JSON.stringify({ data: { id: 'gw-1', status: 'WEIRD' } })),
+    });
+    expect((await adapter.getTransactionStatus('gw-1')).ok).toBe(false);
+
+    // Timeout and generic network errors
+    const timeoutError = new Error('Request timed out');
+    timeoutError.name = 'TimeoutError';
+    global.fetch = jest.fn().mockRejectedValueOnce(timeoutError);
+    const timedOut = await adapter.getTransactionStatus('gw-1');
+    expect(!timedOut.ok && timedOut.error instanceof PaymentGatewayError).toBe(true);
+
+    global.fetch = jest.fn().mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    const networkErr = await adapter.getTransactionStatus('gw-1');
+    expect(!networkErr.ok && networkErr.error instanceof PaymentGatewayError).toBe(true);
+
+    // Webhook invalid checksums / empty properties / missing or non-primitive property
+    expect(
+      adapter.verifyWebhookChecksum({
+        data: {},
+        signature: { properties: [], checksum: 'a'.repeat(64) },
+        timestamp: 1,
+      }),
+    ).toBe(false);
+    expect(
+      adapter.verifyWebhookChecksum({
+        data: { a: '1' },
+        signature: { properties: ['a'], checksum: 'not-hex' },
+        timestamp: 1,
+      }),
+    ).toBe(false);
+    expect(
+      adapter.verifyWebhookChecksum({
+        data: { nested: { obj: {} } },
+        signature: { properties: ['nested.obj'], checksum: 'a'.repeat(64) },
+        timestamp: 1,
+      }),
+    ).toBe(false);
+    expect(
+      adapter.verifyWebhookChecksum({
+        data: { a: '1' },
+        signature: { properties: ['a'], checksum: 'a'.repeat(64) },
+        timestamp: 1,
+        headerChecksum: 'bad-hex',
+      }),
+    ).toBe(false);
+  });
 });

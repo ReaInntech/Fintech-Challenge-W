@@ -378,10 +378,10 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 - **Branch:** `test/backend-unit-tests`
 - **Spec:** `docs/specs/m3-backend-unit-tests.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects`
-  - [ ] `M3.2` — `test(backend): add unit tests for query, status sync, payment, and webhook use cases` (happy path, out-of-stock, invalid state transitions, gateway errors, idempotency)
-  - [ ] `M3.3` — `test(backend): add unit tests for config, Prisma repositories, gateway adapter, and HTTP controllers`
-- **Verification Gate:** `npm run test:cov` passes with **>80%** statements, branches, functions, and lines.
+  - [x] `M3.1` — `test(backend): add unit tests for ROP helpers, domain entities, and value objects`
+  - [x] `M3.2` — `test(backend): add unit tests for query, status sync, payment, and webhook use cases` (happy path, out-of-stock, invalid state transitions, gateway errors, idempotency)
+  - [x] `M3.3` — `test(backend): add unit tests for config, Prisma repositories, gateway adapter, and HTTP controllers`
+- **Verification Gate:** `npm run test:cov` passes with **>80%** statements, branches, functions, and lines (`96.24%` stmts, `82.89%` branches, `98.86%` funcs, `97.25%` lines).
 
 ### M3.5 — GitHub Actions CI & Standard Linting Baseline
 - **Branch:** `chore/ci-lint-pipeline`

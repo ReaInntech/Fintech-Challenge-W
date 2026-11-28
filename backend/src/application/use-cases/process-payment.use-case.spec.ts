@@ -323,5 +323,44 @@ describe('ProcessPaymentUseCase', () => {
       expect(res.value.transaction.status).toBe('PENDING');
       expect(res.value.delivery).toBeNull();
     }
+
+    // Missing transaction, product, customer, and gateway failure branches
+    const missingTx = await new ProcessPaymentUseCase(
+      { findById: jest.fn().mockResolvedValue(ok(null)) } as unknown as TransactionRepositoryPort,
+      {} as ProductRepositoryPort,
+      {} as CustomerRepositoryPort,
+      {} as PaymentGatewayPort,
+      {} as SettlementPort,
+      checkoutConfig,
+    ).execute(command);
+    expect(missingTx.ok).toBe(false);
+
+    const missingProduct = await new ProcessPaymentUseCase(
+      {
+        findById: jest.fn().mockResolvedValue(ok(makeTransaction('PENDING', null))),
+      } as unknown as TransactionRepositoryPort,
+      { findById: jest.fn().mockResolvedValue(ok(null)) } as unknown as ProductRepositoryPort,
+      {
+        findById: jest.fn().mockResolvedValue(ok(makeCustomer())),
+      } as unknown as CustomerRepositoryPort,
+      {} as PaymentGatewayPort,
+      {} as SettlementPort,
+      checkoutConfig,
+    ).execute(command);
+    expect(missingProduct.ok).toBe(false);
+
+    const missingCustomer = await new ProcessPaymentUseCase(
+      {
+        findById: jest.fn().mockResolvedValue(ok(makeTransaction('PENDING', null))),
+      } as unknown as TransactionRepositoryPort,
+      {
+        findById: jest.fn().mockResolvedValue(ok(makeProduct(5))),
+      } as unknown as ProductRepositoryPort,
+      { findById: jest.fn().mockResolvedValue(ok(null)) } as unknown as CustomerRepositoryPort,
+      {} as PaymentGatewayPort,
+      {} as SettlementPort,
+      checkoutConfig,
+    ).execute(command);
+    expect(missingCustomer.ok).toBe(false);
   });
 });
