@@ -344,7 +344,7 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 ### M0 — Monorepo Foundation & Local Database
 - **Branch:** `chore/monorepo-setup`
 - **Mini-tasks (Commits):**
-  - [ ] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (ignore `.env*`, `node_modules`, build/coverage outputs, CDK staging)
+  - [x] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (ignore `.env*`, `node_modules`, build/coverage outputs, CDK staging)
   - [ ] `M0.2` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
 - **Verification Gate:** Clean `git status`, `.gitignore` blocks `.env*`, local PostgreSQL container boots cleanly.
 
