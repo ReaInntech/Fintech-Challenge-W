@@ -85,3 +85,28 @@
 - **Status:** Accepted (`M1`)
 - **Decision:** Store relative SPA paths (`/images/products/<sku>.svg`) for `Product.imageUrl`; seed 5 COP products idempotently via `upsert` by `sku` (including a low-stock item with `stock: 2`); generate `TXN-YYYYMMDD-<8HEX>` and `DLV-YYYYMMDD-<8HEX>` codes; settle `APPROVED` transactions inside a single Prisma `$transaction` enforcing both `status = 'PENDING'` (idempotency) and `stock >= quantity` (preventing negative stock).
 - **Justification:** Supports strict OWASP CSP (`img-src 'self'`), repeatable seeding, readable references compatible with SHA-256 integrity hashing, and race-safe inventory integrity under concurrent checkouts.
+
+## ADR-017: Double-Charge Prevention via Early `gatewayTransactionId` Persistence
+- **Status:** Accepted (`M2`)
+- **Decision:** Persist `gatewayTransactionId` immediately after submitting a card payment to the Payment Gateway; if a retry arrives on a `PENDING` transaction that already has a `gatewayTransactionId`, skip re-submitting a new charge and synchronize status via `GET /transactions/:gatewayTransactionId` instead.
+- **Justification:** Protects customers from duplicate card charges caused by double-clicks, client retries, or mid-flight network timeouts.
+
+## ADR-018: Bounded Synchronous Polling Plus Async Sync and Webhook Settlement
+- **Status:** Accepted (`M2`)
+- **Decision:** Configure bounded status polling on `POST /api/transactions/:id/pay` with env-tunable defaults (`PAYMENT_GATEWAY_POLL_ATTEMPTS=5`, `PAYMENT_GATEWAY_POLL_INTERVAL_MS=1500`, ~7.5s max), returning `200 OK` with `status: 'PENDING'` if not yet settled so on-demand `GET /api/transactions/:id` sync and `POST /api/webhooks/payment` complete settlement idempotently.
+- **Justification:** Fits safely within AWS HTTP API Gateway's 29-second timeout while giving fast UX for typical 1–4s sandbox settlements and resilient recovery across browser refreshes.
+
+## ADR-019: Dual Merchant Acceptance Tokens (`presigned_acceptance` & `presigned_personal_data_auth`)
+- **Status:** Accepted (`M2`)
+- **Decision:** Return both merchant acceptance and personal data authorization tokens/permalinks from `GET /api/transactions/config` and accept optional `acceptPersonalAuthToken` on `POST /api/transactions/:id/pay`.
+- **Justification:** Matches the Colombia Sandbox gateway's merchant compliance contract without hardcoding terms URLs in the Frontend.
+
+## ADR-020: Strict OWASP Helmet Headers Globally with Swagger-Scoped CSP on `/api/docs*`
+- **Status:** Accepted (`M2`)
+- **Decision:** Enforce strict Helmet OWASP headers across `/api/*` and apply a narrowly scoped CSP (`'unsafe-inline'` scripts/styles, `data:` images) only on `/api/docs*`, paired with global `@nestjs/throttler` (`60 req/min` default, `10 req/min` on transaction creation and payment execution).
+- **Justification:** Keeps API responses strictly hardened under OWASP guidelines while allowing public interactive Swagger UI documentation to render cleanly.
+
+## ADR-021: `@codegenie/serverless-express` Cached Lambda Adapter and Co-Delivered Core Tests
+- **Status:** Accepted (`M2`)
+- **Decision:** Expose a shared `configureHttpApp()` function used by both `src/main.ts` and `src/lambda.ts` (`@codegenie/serverless-express` with cached warm handler), and ship targeted Jest unit tests for high-risk payment/crypto/webhook logic inside `M2` prior to the >80% full coverage pass in `M3`.
+- **Justification:** Guarantees local/Lambda HTTP parity (Helmet, CORS, ValidationPipe, Swagger), minimizes Lambda warm-start latency, and catches security/correctness regressions immediately at PR review time.

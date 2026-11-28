@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "E-Commerce Checkout API",
+    "description": "REST API collection for product catalog, credit card checkout onboarding via Sandbox Payment Gateway, atomic stock management, customers, deliveries, and verified webhooks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "productId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "transactionId", "value": "" },
+    { "key": "deliveryId", "value": "" },
+    { "key": "cardToken", "value": "tok_sandbox_replace_me" },
+    { "key": "acceptanceToken", "value": "acceptance_token_from_config" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "GET Product By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "GET Checkout Config & Acceptance Tokens",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transactions/config"
+          }
+        },
+        {
+          "name": "POST Create PENDING Transaction",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"customer\": {\n    \"fullName\": \"Laura Gomez\",\n    \"email\": \"laura.gomez@example.com\",\n    \"phone\": \"+573001234567\"\n  },\n  \"shippingAddress\": {\n    \"address\": \"Calle 100 # 15-20 Apto 402\",\n    \"city\": \"Bogota\",\n    \"region\": \"Cundinamarca\",\n    \"postalCode\": \"110111\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Process Card Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}/pay",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardToken\": \"{{cardToken}}\",\n  \"acceptanceToken\": \"{{acceptanceToken}}\",\n  \"installments\": 1,\n  \"cardBrand\": \"VISA\",\n  \"cardLastFour\": \"4242\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Transaction Status (with Gateway Sync)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transactions/{{transactionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "GET List Customers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/customers"
+          }
+        },
+        {
+          "name": "GET Customer Details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/customers/{{customerId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deliveries",
+      "item": [
+        {
+          "name": "GET List Deliveries",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/deliveries"
+          }
+        },
+        {
+          "name": "GET Delivery By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "POST Payment Event Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Event-Checksum", "value": "replace_with_sha256_hex" }
+            ],
+            "url": "{{baseUrl}}/webhooks/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"transaction.updated\",\n  \"data\": {\n    \"transaction\": {\n      \"id\": \"gw-tx-id\",\n      \"reference\": \"TXN-20261128-ABCDEF12\",\n      \"status\": \"APPROVED\",\n      \"amount_in_cents\": 30400000\n    }\n  },\n  \"signature\": {\n    \"properties\": [\n      \"transaction.id\",\n      \"transaction.status\",\n      \"transaction.amount_in_cents\"\n    ],\n    \"checksum\": \"replace_with_sha256_hex\"\n  },\n  \"timestamp\": 1732810000\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

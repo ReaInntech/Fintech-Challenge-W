@@ -1,5 +1,6 @@
 export type DomainErrorCode =
   | 'VALIDATION_ERROR'
+  | 'UNAUTHORIZED_WEBHOOK'
   | 'NOT_FOUND'
   | 'INSUFFICIENT_STOCK'
   | 'INVALID_STATE_TRANSITION'
@@ -27,6 +28,12 @@ export abstract class DomainError extends Error {
 export class ValidationError extends DomainError {
   public constructor(message: string, details?: Readonly<Record<string, unknown>>) {
     super('VALIDATION_ERROR', message, details);
+  }
+}
+
+export class UnauthorizedWebhookError extends DomainError {
+  public constructor(message = 'Invalid webhook event signature') {
+    super('UNAUTHORIZED_WEBHOOK', message);
   }
 }
 
