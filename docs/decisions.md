@@ -55,3 +55,33 @@
 - **Status:** Accepted (`Sub 0`)
 - **Decision:** Provision AWS infrastructure via **AWS CDK (TypeScript)** (`DatabaseStack`, `BackendStack`, `FrontendStack`) with Lambda deployed **outside a private VPC** connecting over mandatory SSL/TLS (`rds.force_ssl=1`, `sslmode=require`) to Free Tier RDS PostgreSQL with Secrets Manager credentials.
 - **Justification:** Keeps the entire monorepo in TypeScript, provides native HTTPS and OWASP security headers on CloudFront + API Gateway, allows direct outbound HTTPS from Lambda to the external Payment Gateway, and avoids the ~$32–$35/month non-Free-Tier AWS NAT Gateway cost.
+
+## ADR-011: Prisma v6 LTS with Native and AWS Lambda Binary Targets
+- **Status:** Accepted (`M1`)
+- **Decision:** Use **Prisma v6 (`^6.19.x`)** with `binaryTargets = ["native", "rhel-openssl-3.0.x"]` in `backend/prisma/schema.prisma`.
+- **Justification:** Avoids Prisma v7 breaking configuration/driver-adapter changes while providing first-class support for NestJS, Node.js 22 LTS, local macOS development (`native`), and AWS Lambda Amazon Linux 2023 (`rhel-openssl-3.0.x`).
+
+## ADR-012: PostgreSQL `BIGINT` for COP Cents Mapped to Safe Domain `MoneyCents`
+- **Status:** Accepted (`M1`)
+- **Decision:** Store all monetary columns (`*InCents`) as PostgreSQL `BIGINT` (`BigInt` in Prisma) and map them at the persistence boundary to validated JavaScript safe integers inside the `MoneyCents` value object (`0 <= cents <= Number.MAX_SAFE_INTEGER`).
+- **Justification:** Prevents 32-bit `INT` overflow in Colombian Pesos (COP cents overflow 32-bit `INT` above `$21,474,836.47 COP`) while keeping domain arithmetic and REST JSON responses clean without raw `BigInt` serialization issues.
+
+## ADR-013: Pure TypeScript Interfaces + `Symbol` Injection Tokens for Hexagonal Ports
+- **Status:** Accepted (`M1`)
+- **Decision:** Declare all outbound ports in `backend/src/application/ports/outbound/` as pure TypeScript `interface` definitions paired with `Symbol` injection tokens (`PRODUCT_REPOSITORY_PORT`, etc.), bound inside NestJS infrastructure modules.
+- **Justification:** Keeps `domain/` and `application/` 100% decoupled from `@nestjs/*` decorators and frameworks, preserving strict Hexagonal Architecture purity.
+
+## ADR-014: End-to-End ROP Repository Error Boundary
+- **Status:** Accepted (`M1`)
+- **Decision:** Outbound repository ports return `Promise<Result<T, DomainError>>`. Prisma adapters translate known database errors (`P2002` → `ConflictError`, `P2025` → `NotFoundError`, unexpected errors → `PersistenceError`) into typed `Err` results.
+- **Justification:** Keeps Application Use Cases (`M2`) as pure, `try/catch`-free Railway Oriented Programming pipelines with deterministic HTTP status mapping.
+
+## ADR-015: Immutable Rich Domain Entities with ROP Factory Methods
+- **Status:** Accepted (`M1`)
+- **Decision:** Model `Product`, `Customer`, `Transaction`, `Delivery`, and value objects (`MoneyCents`, `DeliveryAddress`, `TransactionStatus`) as immutable classes exposing static ROP factory methods (`Entity.create(...) -> Result<Entity, ValidationError>`) and domain behavior methods (`hasStockFor(qty)`, `canTransitionTo(next)`).
+- **Justification:** Guarantees no invalid entity can ever be constructed in memory, encapsulates business invariants inside the domain layer, and makes domain unit testing concise and expressive.
+
+## ADR-016: Local Product SVG Assets, Idempotent COP Seed & Atomic Conditional Settlement
+- **Status:** Accepted (`M1`)
+- **Decision:** Store relative SPA paths (`/images/products/<sku>.svg`) for `Product.imageUrl`; seed 5 COP products idempotently via `upsert` by `sku` (including a low-stock item with `stock: 2`); generate `TXN-YYYYMMDD-<8HEX>` and `DLV-YYYYMMDD-<8HEX>` codes; settle `APPROVED` transactions inside a single Prisma `$transaction` enforcing both `status = 'PENDING'` (idempotency) and `stock >= quantity` (preventing negative stock).
+- **Justification:** Supports strict OWASP CSP (`img-src 'self'`), repeatable seeding, readable references compatible with SHA-256 integrity hashing, and race-safe inventory integrity under concurrent checkouts.
