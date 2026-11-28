@@ -60,6 +60,8 @@ const SEED_PRODUCTS: readonly SeedProduct[] = [
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
+  // Idempotent catalog seed: `update` intentionally omits `stock` so re-running
+  // the seed refreshes product metadata without resetting live sold inventory.
   for (const product of SEED_PRODUCTS) {
     await prisma.product.upsert({
       where: { sku: product.sku },

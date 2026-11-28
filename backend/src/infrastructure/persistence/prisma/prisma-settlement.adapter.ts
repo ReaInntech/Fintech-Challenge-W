@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import {
   SettleApprovedTransactionInput,
   SettlementOutcome,
@@ -39,27 +40,7 @@ export class PrismaSettlementAdapter implements SettlementPort {
         }
 
         if (existing.status === 'APPROVED') {
-          const existingDelivery = await tx.delivery.findUnique({
-            where: { transactionId: existing.id },
-          });
-          if (!existingDelivery) {
-            return err(
-              new PersistenceError('Approved transaction is missing its delivery record', {
-                transactionId: existing.id,
-              }),
-            );
-          }
-
-          const mappedTx = toDomainTransaction(existing);
-          if (!mappedTx.ok) return mappedTx;
-          const mappedDelivery = toDomainDelivery(existingDelivery);
-          if (!mappedDelivery.ok) return mappedDelivery;
-
-          return ok({
-            transaction: mappedTx.value,
-            delivery: mappedDelivery.value,
-            alreadySettled: true,
-          });
+          return this.resolveAlreadySettled(tx, existing.id);
         }
 
         if (existing.status !== 'PENDING') {
@@ -90,21 +71,7 @@ export class PrismaSettlementAdapter implements SettlementPort {
             where: { id: existing.id },
           });
           if (refreshed?.status === 'APPROVED') {
-            const existingDelivery = await tx.delivery.findUnique({
-              where: { transactionId: refreshed.id },
-            });
-            if (existingDelivery) {
-              const mappedTx = toDomainTransaction(refreshed);
-              if (!mappedTx.ok) return mappedTx;
-              const mappedDelivery = toDomainDelivery(existingDelivery);
-              if (!mappedDelivery.ok) return mappedDelivery;
-
-              return ok({
-                transaction: mappedTx.value,
-                delivery: mappedDelivery.value,
-                alreadySettled: true,
-              });
-            }
+            return this.resolveAlreadySettled(tx, refreshed.id);
           }
           return err(new InvalidStateTransitionError(refreshed?.status ?? 'UNKNOWN', 'APPROVED'));
         }
@@ -163,7 +130,80 @@ export class PrismaSettlementAdapter implements SettlementPort {
       if (error instanceof DomainRollbackSignal) {
         return err(error.domainError);
       }
+
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const concurrentSettled = await this.tryResolveConcurrentSettlement(input.transactionId);
+        if (concurrentSettled !== null) {
+          return concurrentSettled;
+        }
+      }
+
       return err(mapPrismaError(error, 'Settlement.settleApprovedTransaction'));
+    }
+  }
+
+  private async resolveAlreadySettled(
+    tx: Pick<Prisma.TransactionClient, 'transaction' | 'delivery'>,
+    transactionId: string,
+  ): Promise<Result<SettlementOutcome, DomainError>> {
+    const [existingTx, existingDelivery] = await Promise.all([
+      tx.transaction.findUnique({ where: { id: transactionId } }),
+      tx.delivery.findUnique({ where: { transactionId } }),
+    ]);
+
+    if (!existingTx || existingTx.status !== 'APPROVED') {
+      return err(new InvalidStateTransitionError(existingTx?.status ?? 'UNKNOWN', 'APPROVED'));
+    }
+    if (!existingDelivery) {
+      return err(
+        new PersistenceError('Approved transaction is missing its delivery record', {
+          transactionId,
+        }),
+      );
+    }
+
+    const mappedTx = toDomainTransaction(existingTx);
+    if (!mappedTx.ok) return mappedTx;
+    const mappedDelivery = toDomainDelivery(existingDelivery);
+    if (!mappedDelivery.ok) return mappedDelivery;
+
+    return ok({
+      transaction: mappedTx.value,
+      delivery: mappedDelivery.value,
+      alreadySettled: true,
+    });
+  }
+
+  private async tryResolveConcurrentSettlement(
+    transactionId: string,
+  ): Promise<Result<SettlementOutcome, DomainError> | null> {
+    try {
+      const existingTx = await this.prisma.transaction.findUnique({
+        where: { id: transactionId },
+      });
+      if (!existingTx || existingTx.status !== 'APPROVED') {
+        return null;
+      }
+
+      const existingDelivery = await this.prisma.delivery.findUnique({
+        where: { transactionId },
+      });
+      if (!existingDelivery) {
+        return null;
+      }
+
+      const mappedTx = toDomainTransaction(existingTx);
+      if (!mappedTx.ok) return mappedTx;
+      const mappedDelivery = toDomainDelivery(existingDelivery);
+      if (!mappedDelivery.ok) return mappedDelivery;
+
+      return ok({
+        transaction: mappedTx.value,
+        delivery: mappedDelivery.value,
+        alreadySettled: true,
+      });
+    } catch {
+      return null;
     }
   }
 }
