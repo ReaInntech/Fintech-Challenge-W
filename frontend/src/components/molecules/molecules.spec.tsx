@@ -1,0 +1,77 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Input } from '../atoms';
+import { CostBreakdownRow, FormField, ProductCard, QuantitySelector, StepIndicator } from './index';
+
+const SAMPLE_PRODUCT = {
+  id: '22222222-2222-4222-8222-222222222222',
+  sku: 'TECH-DK-005',
+  name: 'USB-C 8-in-1 Docking Hub',
+  description: 'Portable aluminum USB-C hub.',
+  priceInCents: 15900000,
+  imageUrl: '/images/products/tech-dk-005.svg',
+  stock: 2,
+};
+
+describe('Atomic Design — Molecules', () => {
+  it('renders FormField with helper text and switches to alert error when invalid', () => {
+    const { rerender } = render(
+      <FormField htmlFor="city" label="City" required helperText="Shipping city">
+        <Input id="city" />
+      </FormField>,
+    );
+    expect(screen.getByText('Shipping city')).toBeInTheDocument();
+
+    rerender(
+      <FormField htmlFor="city" label="City" required error="City is required">
+        <Input id="city" hasError />
+      </FormField>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('City is required');
+  });
+
+  it('bounds QuantitySelector increments/decrements between 1 and max', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+
+    render(<QuantitySelector value={1} max={3} onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Decrease quantity' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+
+  it('renders ProductCard, allows selecting quantity, and disables CTA when out of stock', async () => {
+    const user = userEvent.setup();
+    const onPay = jest.fn();
+
+    const { rerender } = render(
+      <ProductCard product={SAMPLE_PRODUCT} onPayWithCreditCard={onPay} />,
+    );
+    expect(screen.getByText('2 units available')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    await user.click(screen.getByRole('button', { name: 'Pay with credit card' }));
+    expect(onPay).toHaveBeenCalledWith(SAMPLE_PRODUCT.id, 2);
+
+    rerender(<ProductCard product={{ ...SAMPLE_PRODUCT, stock: 0 }} onPayWithCreditCard={onPay} />);
+    expect(screen.getByRole('button', { name: 'Out of stock' })).toBeDisabled();
+  });
+
+  it('renders CostBreakdownRow and StepIndicator across checkout steps', () => {
+    const { rerender } = render(
+      <div>
+        <CostBreakdownRow label="Product subtotal" subtitle="2 items" amountInCents={31800000} />
+        <CostBreakdownRow label="Total" amountInCents={33300000} isTotal />
+        <StepIndicator currentStep="PAYMENT_SUMMARY" />
+      </div>,
+    );
+
+    expect(screen.getByText('$318.000 COP')).toBeInTheDocument();
+    expect(screen.getByText('$333.000 COP')).toBeInTheDocument();
+    expect(screen.getByText('Summary').closest('li')).toHaveAttribute('aria-current', 'step');
+
+    rerender(<StepIndicator currentStep="FINAL_STATUS" />);
+    expect(screen.getByText('Status').closest('li')).toHaveAttribute('aria-current', 'step');
+  });
+});

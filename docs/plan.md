@@ -393,13 +393,14 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M4 — Frontend Foundation, Redux Toolkit, Atomic Design & Storybook
 - **Branch:** `feat/frontend-foundation-storybook`
+- **Spec:** `docs/specs/m4-frontend-foundation-storybook.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M4.1` — `chore(frontend): scaffold React TypeScript Vite app with Tailwind tokens, BEM base, and Jest`
-  - [ ] `M4.2` — `feat(frontend): configure Redux Toolkit store, slices, and safe localStorage persistence` (non-sensitive checkout state only — zero PAN/CVC persistence)
-  - [ ] `M4.3` — `feat(frontend): add credit card validators, brand detector, and COP currency formatters` (Luhn, expiry, CVC, Visa/MasterCard detection)
-  - [ ] `M4.4` — `feat(frontend): configure Storybook with iPhone SE 375x667 viewport preset`
-  - [ ] `M4.5` — `feat(frontend): build Atomic Design atoms with BEM CSS and Storybook stories` (`Button`, `Input`, `Badge`, `Spinner`, `CardBrandLogo`, `PriceTag`)
-  - [ ] `M4.6` — `feat(frontend): build Atomic Design molecules with BEM CSS and Storybook stories` (`FormField`, `QuantitySelector`, `ProductCard`, `CostBreakdownRow`, `StepIndicator`)
+  - [x] `M4.1` — `chore(frontend): scaffold React TypeScript Vite app with Tailwind tokens, BEM base, SVG assets, and Jest`
+  - [x] `M4.2` — `feat(frontend): configure Redux Toolkit store, slices, and safe localStorage persistence` (non-sensitive checkout state only — zero PAN/CVC persistence)
+  - [x] `M4.3` — `feat(frontend): add credit card validators, brand detector, and COP currency formatters` (Luhn, expiry, CVC, Visa/MasterCard detection)
+  - [x] `M4.4` — `feat(frontend): configure Storybook with iPhone SE 375x667 viewport preset`
+  - [x] `M4.5` — `feat(frontend): build Atomic Design atoms with BEM CSS and Storybook stories` (`Button`, `Input`, `Badge`, `Spinner`, `CardBrandLogo`, `PriceTag`)
+  - [x] `M4.6` — `feat(frontend): build Atomic Design molecules with BEM CSS and Storybook stories` (`FormField`, `QuantitySelector`, `ProductCard`, `CostBreakdownRow`, `StepIndicator`)
 - **Verification Gate:** `npm run build` and `npm run build-storybook` succeed with zero TypeScript/lint errors.
 
 ### M5 — Frontend 5-Step Checkout Flow & Gateway Tokenization

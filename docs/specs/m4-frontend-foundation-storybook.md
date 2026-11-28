@@ -1,6 +1,6 @@
 # Milestone Spec: M4 — Frontend Foundation, Redux Toolkit, Atomic Design & Storybook
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `feat/frontend-foundation-storybook`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-024`)  
@@ -70,11 +70,11 @@ Scaffold the React + TypeScript + Vite SPA under `frontend/`, configure strict E
 
 ## 4. Mini-Tasks (Commits on `feat/frontend-foundation-storybook`)
 
-- [ ] `M4.0` — `docs(sdd): finalize M4 frontend foundation and Storybook spec`
-- [ ] `M4.1` — `chore(frontend): scaffold React TypeScript Vite app with Tailwind tokens, BEM base, SVG assets, and Jest`
-- [ ] `M4.2` — `feat(frontend): configure Redux Toolkit store, slices, and safe localStorage persistence`
-- [ ] `M4.3` — `feat(frontend): add credit card validators, brand detector, and COP currency formatters`
-- [ ] `M4.4` — `feat(frontend): configure Storybook with iPhone SE 375x667 viewport preset`
-- [ ] `M4.5` — `feat(frontend): build Atomic Design atoms with BEM CSS and Storybook stories`
-- [ ] `M4.6` — `feat(frontend): build Atomic Design molecules with BEM CSS and Storybook stories`
+- [x] `M4.0` — `docs(sdd): finalize M4 frontend foundation and Storybook spec` (`4f4ad25`)
+- [x] `M4.1` — `chore(frontend): scaffold React TypeScript Vite app with Tailwind tokens, BEM base, SVG assets, and Jest` (`af7c57b`)
+- [x] `M4.2` — `feat(frontend): configure Redux Toolkit store, slices, and safe localStorage persistence` (`e510632`)
+- [x] `M4.3` — `feat(frontend): add credit card validators, brand detector, and COP currency formatters` (`c416202`)
+- [x] `M4.4` — `feat(frontend): configure Storybook with iPhone SE 375x667 viewport preset` (`c0c4798`)
+- [x] `M4.5` — `feat(frontend): build Atomic Design atoms with BEM CSS and Storybook stories` (`528ef6e`)
+- [x] `M4.6` — `feat(frontend): build Atomic Design molecules with BEM CSS and Storybook stories`
 
