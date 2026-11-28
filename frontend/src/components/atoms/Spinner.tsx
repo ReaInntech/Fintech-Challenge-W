@@ -1,0 +1,12 @@
+import './Spinner.css';
+
+export type SpinnerSize = 'sm' | 'md' | 'lg';
+
+export interface SpinnerProps {
+  readonly size?: SpinnerSize;
+  readonly label?: string;
+}
+
+export function Spinner({ size = 'md', label = 'Loading' }: SpinnerProps) {
+  return <span className={`spinner spinner--${size}`} role="status" aria-label={label} />;
+}

@@ -1,0 +1,10 @@
+.card-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-brand-logo__svg {
+  width: 2.75rem;
+  height: 1.75rem;
+}
