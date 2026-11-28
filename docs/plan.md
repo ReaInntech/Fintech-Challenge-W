@@ -347,8 +347,8 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 - **Mini-tasks (Commits):**
   - [x] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (ignore `.env*`, `node_modules`, build/coverage outputs, CDK staging)
   - [x] `M0.2` — `docs(sdd): add technical decisions log and M0 milestone spec` (`docs/decisions.md`, `docs/specs/m0-monorepo-setup.md`, updated SDD workflow)
-  - [ ] `M0.3` — `chore(repo): add Node 22 .nvmrc and root .editorconfig`
-  - [ ] `M0.4` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
+  - [x] `M0.3` — `chore(repo): add Node 22 .nvmrc and root .editorconfig`
+  - [x] `M0.4` — `chore(infra): add local PostgreSQL docker-compose setup` (PostgreSQL 16 + healthcheck + persistent volume)
 - **Verification Gate:** Clean `git status`, `.gitignore` blocks `.env*`, `.nvmrc` = `22`, `.editorconfig` present, local PostgreSQL container boots healthy.
 
 ### M1 — Backend Domain Core, ROP & Prisma Persistence

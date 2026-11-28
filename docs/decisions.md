@@ -23,8 +23,8 @@
 
 ## ADR-004: Local PostgreSQL 16 via Docker Compose Bound to Loopback
 - **Status:** Accepted (`M0`)
-- **Decision:** Run PostgreSQL `16-alpine` locally via `docker-compose.yml` bound strictly to `127.0.0.1:${POSTGRES_PORT:-5432}` with healthcheck and persistent volume; unit tests mock repositories instead of requiring a second test container.
-- **Justification:** Matches the RDS PostgreSQL 16 engine in AWS (`M7`), avoids exposing local DB ports on the LAN, avoids port collisions via env override, and keeps local setup zero-friction.
+- **Decision:** Run PostgreSQL `16-alpine` locally via `docker-compose.yml` bound strictly to `127.0.0.1:${POSTGRES_PORT:-5433}` with healthcheck and persistent volume; unit tests mock repositories instead of requiring a second test container.
+- **Justification:** Matches the RDS PostgreSQL 16 engine in AWS (`M7`), avoids exposing local DB ports on the LAN, defaults to `5433` (overridable via `POSTGRES_PORT`) to prevent collisions with host PostgreSQL instances on `5432`, and keeps local setup zero-friction.
 
 ## ADR-005: Frontend Stack — React + TypeScript + Redux Toolkit + Vite
 - **Status:** Accepted (`Sub 0`)

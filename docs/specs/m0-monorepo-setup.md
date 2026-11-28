@@ -1,6 +1,6 @@
 # Milestone Spec: M0 — Monorepo Foundation & Local Database
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `chore/monorepo-setup`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (ADR-001 to ADR-004)  
@@ -33,7 +33,7 @@ Establish the clean monorepo baseline, secret hygiene rules, Node.js 22 runtime 
 | **1** | **Node.js Runtime Version** | Standardized on **Node.js 22 LTS** (`.nvmrc` = `22` and AWS Lambda `NODEJS_22_X`). | ADR-002 |
 | **2** | **Package Manager & Monorepo Strategy** | `npm` with isolated `package.json` per directory (`backend/`, `frontend/`, `infra/`), no root hoisting. | ADR-001 |
 | **3** | **Formatting Baseline** | Root `.editorconfig` enforcing UTF-8, LF, 2-space indentation, trimmed trailing whitespace, and final newline. | ADR-003 |
-| **4** | **Local PostgreSQL Setup** | Single `postgres:16-alpine` container bound to `127.0.0.1:${POSTGRES_PORT:-5432}` (`checkout_db`); unit tests mock repositories. | ADR-004 |
+| **4** | **Local PostgreSQL Setup** | Single `postgres:16-alpine` container bound to `127.0.0.1:${POSTGRES_PORT:-5433}` (`checkout_db`); unit tests mock repositories. | ADR-004 |
 
 ---
 
@@ -50,7 +50,7 @@ Establish the clean monorepo baseline, secret hygiene rules, Node.js 22 runtime 
 
 ### 3.3 Local Database (`docker-compose.yml` + `.env.example`)
 - Image: `postgres:16-alpine`
-- Host binding: `127.0.0.1:${POSTGRES_PORT:-5432}:5432`
+- Host binding: `127.0.0.1:${POSTGRES_PORT:-5433}:5432`
 - Configurable local-only defaults: `checkout_user` / `checkout_dev_password` / `checkout_db`
 - Healthcheck: `pg_isready` + named volume `postgres_data`
 
@@ -71,6 +71,6 @@ Establish the clean monorepo baseline, secret hygiene rules, Node.js 22 runtime 
 ## 5. Mini-Tasks (Commits)
 
 - [x] `M0.1` — `chore(repo): configure root .gitignore for monorepo and secrets hygiene` (`01687dd`)
-- [x] `M0.2` — `docs(sdd): add technical decisions log and M0 milestone spec`
-- [ ] `M0.3` — `chore(repo): add Node 22 .nvmrc and root .editorconfig`
-- [ ] `M0.4` — `chore(infra): add local PostgreSQL docker-compose setup`
+- [x] `M0.2` — `docs(sdd): add technical decisions log and M0 milestone spec` (`ac8fd6a`)
+- [x] `M0.3` — `chore(repo): add Node 22 .nvmrc and root .editorconfig` (`b21cc16`)
+- [x] `M0.4` — `chore(infra): add local PostgreSQL docker-compose setup`
