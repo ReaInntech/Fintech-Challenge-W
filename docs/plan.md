@@ -407,11 +407,11 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 - **Branch:** `feat/frontend-checkout-flow`
 - **Spec:** `docs/specs/m5-frontend-checkout-flow.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M5.0` — `docs(sdd): finalize M5 checkout flow spec, ADRs, and separate E2E milestone`
-  - [ ] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
-  - [ ] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
-  - [ ] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
-  - [ ] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
+  - [x] `M5.0` — `docs(sdd): finalize M5 checkout flow spec, ADRs, and separate E2E milestone`
+  - [x] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
+  - [x] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
+  - [x] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
+  - [x] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
 - **Verification Gate:** `lint`, `format:check`, `build`, `build-storybook`, and Jest `test:cov` (`>= 80%` across all 4 metrics) pass locally and in GitHub Actions CI; zero PAN/CVC in Redux/`localStorage`; zero horizontal overflow at `375×667`.
 
 ### M6 — Frontend Jest Unit Test Suite (>80% Coverage)

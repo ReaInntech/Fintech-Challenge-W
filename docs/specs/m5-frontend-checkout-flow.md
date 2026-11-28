@@ -1,6 +1,6 @@
 # Milestone Spec: M5 — Frontend 5-Step Checkout Flow & Gateway Tokenization
 
-> **Status:** Approved — In Execution  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `feat/frontend-checkout-flow`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md` (`ADR-025`, `ADR-026`)  
@@ -68,9 +68,9 @@ Assemble the complete 5-step mobile-first e-commerce checkout flow in `frontend/
 
 ## 4. Mini-Tasks (Commits on `feat/frontend-checkout-flow`)
 
-- [ ] `M5.0` — `docs(sdd): finalize M5 frontend checkout flow spec and ADRs`
-- [ ] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
-- [ ] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
-- [ ] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
-- [ ] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
+- [x] `M5.0` — `docs(sdd): finalize M5 checkout flow spec, ADRs, and separate E2E milestone`
+- [x] `M5.1` — `feat(frontend): add Backend API client and direct Payment Gateway card tokenizer`
+- [x] `M5.2` — `feat(frontend): build ProductGrid and CreditCardDeliveryModal organisms with stories`
+- [x] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
+- [x] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
 
