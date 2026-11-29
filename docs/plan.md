@@ -472,10 +472,10 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M7.5 — End-to-End Sandbox & Live Integration Verification
 - **Branch:** `test/e2e-sandbox-verification`
-- **Spec:** `docs/specs/m7.5-e2e-sandbox-verification.md` *(to be drafted before execution)*
+- **Spec:** `docs/specs/m7.5-e2e-sandbox-verification.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M7.5.1` — `docs(sdd): add M7.5 end-to-end verification spec and test scenarios`
-  - [ ] `M7.5.2` — `test(e2e): verify full 5-step Sandbox checkout flows (APPROVED/DECLINED), stock decrement, refresh recovery, mobile 375x667, and OWASP headers`
+  - [x] `M7.5.1` — `docs(sdd): add M7.5 end-to-end verification spec and test scenarios`
+  - [x] `M7.5.2` — `test(e2e): add automated Sandbox E2E verification runner and record live verification results`
 - **Verification Gate:** Real Sandbox `APPROVED` and `DECLINED` test cards verified end-to-end against both local stack and live AWS CloudFront/API Gateway deployment; atomic stock decrement, `Delivery` creation, browser refresh recovery, `375×667` iPhone SE layout, and OWASP response headers all confirmed.
 
 ### M8 — Final Security Audit & Spanish Documentation

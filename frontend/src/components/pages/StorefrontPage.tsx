@@ -310,6 +310,8 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
 
       // Token is preserved across transient pre-payment errors above, and purged
       // immediately once submitted to the gateway's single-use payment endpoint.
+      // Also clear cached checkoutConfig so consecutive purchases always receive
+      // a fresh single-use merchant acceptanceToken.
       let outcome;
       try {
         outcome = await depsRef.current.executeCheckoutPayment(transactionId, {
@@ -322,6 +324,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         });
       } finally {
         purgeCardToken();
+        setCheckoutConfig(null);
       }
 
       dispatch(
