@@ -13,7 +13,7 @@
 | External payment provider brand name in tracked files | `git grep -in` across entire tracked repository | **PASS (0 matches)** |
 | External payment provider brand name in Git commit history | `git log --all --grep=... -i` across all commits | **PASS (0 matches)** |
 | Tracked `.env` secret files | `git ls-files` check excluding `.env.example` templates | **PASS (0 real `.env` files tracked)** |
-| Hardcoded API keys, private keys, integrity/events secrets | Regex scan (`prv_stagtest_`, `pub_stagtest_`, `stagtest_integrity_`, `stagtest_events_`, `AKIA*`, PEM keys) | **PASS (0 leaks)** |
+| Hardcoded API keys, private keys, integrity/events secrets | Regex scan for sandbox/production gateway key prefixes, AWS access keys, and PEM private keys | **PASS (0 leaks)** |
 | Sensitive card data (PAN / CVC) storage check | Verified in Frontend `StorefrontPage.spec.tsx` and Backend DTOs/entities | **PASS (zero PAN/CVC in Redux, `localStorage`, `sessionStorage`, Backend logs, or PostgreSQL)** |
 
 ---
@@ -53,3 +53,4 @@ Target verified live: `https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/ap
 - **AWS RDS PostgreSQL 16 (`CheckoutDatabaseStack-prod`):** Live in `us-east-2`, encrypted storage, mandatory TLS (`rds.force_ssl=1`), credentials managed in AWS Secrets Manager, schema migrated and seeded with 5 COP products.
 - **AWS Lambda + HTTP API Gateway (`CheckoutBackendStack-prod`):** Live in `us-east-2` (`https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api`). Verified `6/6` automated live Sandbox E2E checks (`APPROVED` + atomic stock decrement + `Delivery` creation, `DECLINED` + unchanged stock, `409 Conflict` duplicate guard, Swagger, OWASP headers). See `docs/e2e-verification-report.md`.
 - **AWS S3 + CloudFront OAC (`CheckoutFrontendStack-prod`):** Synthesized and verified with CDK assertion tests (`infra/test/stacks.spec.ts`); awaiting AWS Support CloudFront account verification to publish the live `https://<dist>.cloudfront.net` distribution via `./scripts/deploy-aws.sh`.
+
