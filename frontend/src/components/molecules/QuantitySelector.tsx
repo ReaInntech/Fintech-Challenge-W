@@ -18,13 +18,13 @@ export function QuantitySelector({
   const canIncrement = !isDisabled && value < max;
 
   return (
-    <div className="quantity-selector" role="group" aria-label="Product quantity">
+    <div className="quantity-selector" role="group" aria-label="Cantidad del producto">
       <button
         type="button"
         className="quantity-selector__button"
         onClick={() => onChange(Math.max(1, value - 1))}
         disabled={!canDecrement}
-        aria-label="Decrease quantity"
+        aria-label="Disminuir cantidad"
       >
         −
       </button>
@@ -36,7 +36,7 @@ export function QuantitySelector({
         className="quantity-selector__button"
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={!canIncrement}
-        aria-label="Increase quantity"
+        aria-label="Aumentar cantidad"
       >
         +
       </button>

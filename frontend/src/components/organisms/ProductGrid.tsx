@@ -20,9 +20,9 @@ export function ProductGrid({
 }: ProductGridProps) {
   if ((status === 'loading' || status === 'idle') && products.length === 0) {
     return (
-      <section className="product-grid__state" aria-label="Loading catalog">
-        <Spinner size="lg" label="Loading products" />
-        <p className="product-grid__state-text">Loading store inventory...</p>
+      <section className="product-grid__state" aria-label="Cargando catálogo">
+        <Spinner size="lg" label="Cargando productos" />
+        <p className="product-grid__state-text">Cargando inventario de la tienda...</p>
       </section>
     );
   }
@@ -30,12 +30,12 @@ export function ProductGrid({
   if (status === 'failed' && products.length === 0) {
     return (
       <section className="product-grid__state product-grid__state--error" role="alert">
-        <h2 className="product-grid__state-title">Unable to load products</h2>
+        <h2 className="product-grid__state-title">No se pudieron cargar los productos</h2>
         <p className="product-grid__state-text">
-          {error ?? 'Something went wrong while fetching store inventory.'}
+          {error ?? 'Ocurrió un problema al consultar el inventario de la tienda.'}
         </p>
         <Button variant="primary" onClick={onRetry}>
-          Try again
+          Reintentar
         </Button>
       </section>
     );
@@ -44,14 +44,14 @@ export function ProductGrid({
   if (products.length === 0) {
     return (
       <section className="product-grid__state">
-        <h2 className="product-grid__state-title">No products available</h2>
-        <p className="product-grid__state-text">Check back soon for restocked inventory.</p>
+        <h2 className="product-grid__state-title">No hay productos disponibles</h2>
+        <p className="product-grid__state-text">Vuelve pronto para consultar nuevo inventario.</p>
       </section>
     );
   }
 
   return (
-    <section className="product-grid" aria-label="Product catalog">
+    <section className="product-grid" aria-label="Catálogo de productos">
       <div className="product-grid__items">
         {products.map((product) => (
           <ProductCard

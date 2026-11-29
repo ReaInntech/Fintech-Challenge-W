@@ -36,7 +36,7 @@ async function parseErrorMessage(response: Response): Promise<{ message: string;
     // Response body is not valid JSON
   }
 
-  return { message: `Request failed with status ${response.status}` };
+  return { message: `La solicitud falló con el código ${response.status}.` };
 }
 
 async function requestJson<T>(
@@ -65,7 +65,7 @@ async function requestJson<T>(
     });
   } catch {
     throw new ApiError(
-      'Unable to reach checkout server. Please verify your connection and try again.',
+      'No fue posible conectar con el servidor de pagos. Verifica tu conexión e intenta de nuevo.',
       0,
       'NETWORK_ERROR',
     );

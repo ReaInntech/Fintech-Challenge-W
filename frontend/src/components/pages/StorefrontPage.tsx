@@ -99,7 +99,9 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       dispatch(fetchProductsSuccess(catalog));
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Unable to load store inventory right now.';
+        error instanceof Error
+          ? error.message
+          : 'No se pudo cargar el inventario de la tienda en este momento.';
       dispatch(fetchProductsFailure(message));
     }
   }, [dispatch]);
@@ -165,7 +167,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
           const message =
             error instanceof Error
               ? error.message
-              : 'Could not verify transaction status after refresh.';
+              : 'No se pudo verificar el estado de la transacción tras recargar.';
           dispatch(setCheckoutError(message));
           return;
         }
@@ -238,7 +240,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Unable to validate card with the payment gateway. Please try again.';
+          : 'No se pudo validar la tarjeta con la pasarela de pagos. Intenta de nuevo.';
       setModalError(message);
     } finally {
       setIsTokenizingCard(false);
@@ -265,7 +267,9 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
     if (!selectedProduct || !checkout.cardSummary || !cardToken) {
       purgeCardToken();
       dispatch(
-        setCheckoutError('Your card session expired. Please re-enter your credit card details.'),
+        setCheckoutError(
+          'La sesión de tu tarjeta expiró. Por favor ingresa nuevamente los datos de tu tarjeta.',
+        ),
       );
       return;
     }
@@ -310,6 +314,8 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
 
       // Token is preserved across transient pre-payment errors above, and purged
       // immediately once submitted to the gateway's single-use payment endpoint.
+      // Also clear cached checkoutConfig so consecutive purchases always receive
+      // a fresh single-use merchant acceptanceToken.
       let outcome;
       try {
         outcome = await depsRef.current.executeCheckoutPayment(transactionId, {
@@ -322,6 +328,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         });
       } finally {
         purgeCardToken();
+        setCheckoutConfig(null);
       }
 
       dispatch(
@@ -336,7 +343,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       }
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Payment could not be processed. Try again.';
+        error instanceof Error ? error.message : 'No se pudo procesar el pago. Intenta de nuevo.';
       dispatch(setCheckoutError(message));
     } finally {
       isPaymentInFlightRef.current = false;
@@ -360,9 +367,10 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       {!showSummaryBackdrop && !showStatusPanel && (
         <div className="storefront-page__catalog">
           <div className="storefront-page__hero">
-            <h2 className="storefront-page__hero-title">Featured Hardware &amp; Accessories</h2>
+            <h2 className="storefront-page__hero-title">Hardware y Accesorios Destacados</h2>
             <p className="storefront-page__hero-subtitle">
-              Real-time warehouse inventory with direct credit card checkout and tracked delivery.
+              Inventario en tiempo real con pago directo con tarjeta de crédito y envío rastreado en
+              Colombia.
             </p>
           </div>
           <ProductGrid
