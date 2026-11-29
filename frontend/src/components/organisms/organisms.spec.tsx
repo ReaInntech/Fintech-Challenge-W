@@ -32,19 +32,19 @@ describe('Atomic Design Organisms', () => {
         onPayWithCreditCard={onPay}
       />,
     );
-    expect(screen.getByText(/loading store inventory/i)).toBeInTheDocument();
+    expect(screen.getByText(/cargando inventario de la tienda/i)).toBeInTheDocument();
 
     rerender(
       <ProductGrid
         products={[]}
         status="failed"
-        error="Server down"
+        error="Servidor no disponible"
         onRetry={onRetry}
         onPayWithCreditCard={onPay}
       />,
     );
-    expect(screen.getByText('Server down')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(screen.getByText('Servidor no disponible')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -56,7 +56,7 @@ describe('Atomic Design Organisms', () => {
         onPayWithCreditCard={onPay}
       />,
     );
-    expect(screen.getByText(/no products available/i)).toBeInTheDocument();
+    expect(screen.getByText(/no hay productos disponibles/i)).toBeInTheDocument();
 
     rerender(
       <ProductGrid
@@ -70,7 +70,7 @@ describe('Atomic Design Organisms', () => {
     expect(screen.getByText('Apex Mechanical Keyboard')).toBeInTheDocument();
   });
 
-  it('validates CreditCardDeliveryModal inputs and emits ephemeral card + delivery on valid submit', () => {
+  it('validates CreditCardDeliveryModal inputs, enforces Colombia country/+57 phone/department dropdown, and emits payload on valid submit', () => {
     const onClose = jest.fn();
     const onSubmit = jest.fn();
 
@@ -87,39 +87,61 @@ describe('Atomic Design Organisms', () => {
       />,
     );
 
-    expect(screen.getByText(/security notice/i)).toBeInTheDocument();
+    expect(screen.getByText(/aviso de seguridad/i)).toBeInTheDocument();
 
-    // Empty submission triggers validation errors
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    // Country is pre-selected to Colombia and locked (non-editable)
+    const countryInput = screen.getByLabelText(/país/i);
+    expect(countryInput).toHaveValue('Colombia');
+    expect(countryInput).toBeDisabled();
+
+    // Fixed +57 phone prefix is rendered next to the local phone input
+    expect(screen.getByText('+57')).toBeInTheDocument();
+
+    // Placeholders are instructional and contain zero test/fake card or personal data
+    expect(screen.getByLabelText(/número de tarjeta/i)).toHaveAttribute(
+      'placeholder',
+      'Ingresa los dígitos de tu tarjeta',
+    );
+
+    // Empty submission triggers Spanish validation errors
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/only visa and mastercard/i)).toBeInTheDocument();
-    expect(screen.getByText(/accept the payment terms/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/solo se aceptan tarjetas de crédito visa y mastercard/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/debes aceptar los términos de pago/i)).toBeInTheDocument();
 
-    // Fill valid Visa card + delivery details
-    fireEvent.change(screen.getByLabelText(/card number/i), {
+    // Fill valid Visa card + Colombian delivery details (local 10-digit phone + department select)
+    fireEvent.change(screen.getByLabelText(/número de tarjeta/i), {
       target: { value: '4242424242424242' },
     });
     expect(screen.getByLabelText('Visa')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '1229' } });
+    fireEvent.change(screen.getByLabelText(/vencimiento/i), { target: { value: '1229' } });
     fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '123' } });
-    fireEvent.change(screen.getByLabelText(/cardholder name/i), {
+    fireEvent.change(screen.getByLabelText(/nombre del titular/i), {
       target: { value: 'Laura Gomez' },
     });
-    fireEvent.change(screen.getByLabelText(/installments/i), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText(/cuotas/i), { target: { value: '3' } });
 
-    fireEvent.change(screen.getByLabelText(/^full name/i), { target: { value: 'Laura Gomez' } });
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'laura@example.com' } });
-    fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: '+573001234567' } });
-    fireEvent.change(screen.getByLabelText(/shipping address/i), {
+    fireEvent.change(screen.getByLabelText(/nombre completo/i), {
+      target: { value: 'Laura Gomez' },
+    });
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
+      target: { value: 'laura@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/teléfono/i), { target: { value: '3001234567' } });
+    fireEvent.change(screen.getByLabelText(/departamento/i), {
+      target: { value: 'Cundinamarca' },
+    });
+    fireEvent.change(screen.getByLabelText(/dirección de envío/i), {
       target: { value: 'Calle 100 # 15-20' },
     });
-    fireEvent.change(screen.getByLabelText(/city/i), { target: { value: 'Bogota' } });
-    fireEvent.change(screen.getByLabelText(/department/i), { target: { value: 'Cundinamarca' } });
-    fireEvent.change(screen.getByLabelText(/postal code/i), { target: { value: '110111' } });
+    fireEvent.change(screen.getByLabelText(/ciudad/i), { target: { value: 'Bogota' } });
+    fireEvent.change(screen.getByLabelText(/código postal/i), { target: { value: '110111' } });
     fireEvent.click(screen.getByRole('checkbox'));
 
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       card: expect.objectContaining({
@@ -131,7 +153,9 @@ describe('Atomic Design Organisms', () => {
       }),
       customerDelivery: expect.objectContaining({
         fullName: 'Laura Gomez',
+        phone: '+573001234567',
         city: 'Bogota',
+        region: 'Cundinamarca',
       }),
     });
 
@@ -160,18 +184,18 @@ describe('Atomic Design Organisms', () => {
         }}
         cardSummary={{ cardBrand: 'VISA', cardLastFour: '4242', installments: 1 }}
         requiresCardReentry
-        error="Card token expired"
+        error="El token de la tarjeta expiró"
         onEditDetails={onEdit}
         onCancel={onCancel}
         onConfirmPay={onPay}
       />,
     );
 
-    expect(screen.getByText(/card re-entry required/i)).toBeInTheDocument();
-    expect(screen.getByText('Card token expired')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pay now/i })).toBeDisabled();
+    expect(screen.getByText(/reingreso de tarjeta requerido/i)).toBeInTheDocument();
+    expect(screen.getByText('El token de la tarjeta expiró')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pagar ahora/i })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: /re-enter card details/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reingresar datos de tarjeta/i }));
     expect(onEdit).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -197,7 +221,7 @@ describe('Atomic Design Organisms', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }));
     expect(onPay).toHaveBeenCalledTimes(1);
   });
 
@@ -213,7 +237,7 @@ describe('Atomic Design Organisms', () => {
         onBackToStore={onBack}
       />,
     );
-    expect(screen.getByText(/authorizing your payment/i)).toBeInTheDocument();
+    expect(screen.getByText(/autorizando tu pago/i)).toBeInTheDocument();
     expect(screen.getByText('ORD-100')).toBeInTheDocument();
 
     rerender(
@@ -251,7 +275,9 @@ describe('Atomic Design Organisms', () => {
         onBackToStore={onBack}
       />,
     );
-    expect(screen.getByText(/payment approved/i)).toBeInTheDocument();
+    expect(screen.getByText(/pago aprobado/i)).toBeInTheDocument();
+    expect(screen.getByText('APROBADO')).toBeInTheDocument();
+    expect(screen.getByText('ASIGNADO')).toBeInTheDocument();
     expect(screen.getByText('TRK-555')).toBeInTheDocument();
 
     rerender(
@@ -271,7 +297,7 @@ describe('Atomic Design Organisms', () => {
           currency: 'COP',
           status: 'DECLINED',
           gatewayTransactionId: 'gw-2',
-          gatewayStatusMessage: 'Insufficient funds',
+          gatewayStatusMessage: 'Fondos insuficientes',
           cardBrand: 'MASTERCARD',
           cardLastFour: '5100',
           installments: 1,
@@ -280,10 +306,11 @@ describe('Atomic Design Organisms', () => {
         onBackToStore={onBack}
       />,
     );
-    expect(screen.getByText(/payment declined/i)).toBeInTheDocument();
-    expect(screen.getByText('Insufficient funds')).toBeInTheDocument();
+    expect(screen.getByText(/pago rechazado/i)).toBeInTheDocument();
+    expect(screen.getByText('RECHAZADO')).toBeInTheDocument();
+    expect(screen.getByText('Fondos insuficientes')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /back to store/i }));
+    fireEvent.click(screen.getByRole('button', { name: /volver a la tienda/i }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -306,17 +333,17 @@ describe('Atomic Design Organisms', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     // Invalid Luhn Visa, expired card, short CVC & cardholder name
-    fireEvent.change(screen.getByLabelText(/card number/i), {
+    fireEvent.change(screen.getByLabelText(/número de tarjeta/i), {
       target: { value: '4242424242424241' },
     });
-    fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '0120' } });
+    fireEvent.change(screen.getByLabelText(/vencimiento/i), { target: { value: '0120' } });
     fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '12' } });
-    fireEvent.change(screen.getByLabelText(/cardholder name/i), { target: { value: 'Ana' } });
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.change(screen.getByLabelText(/nombre del titular/i), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
 
-    expect(screen.getByText(/enter a valid credit card number/i)).toBeInTheDocument();
-    expect(screen.getByText(/card has expired/i)).toBeInTheDocument();
-    expect(screen.getByText(/cvc must be 3 numeric digits/i)).toBeInTheDocument();
+    expect(screen.getByText(/ingresa un número de tarjeta de crédito válido/i)).toBeInTheDocument();
+    expect(screen.getByText(/la tarjeta está vencida/i)).toBeInTheDocument();
+    expect(screen.getByText(/el cvc debe tener 3 dígitos numéricos/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
     unmountModal();
 
@@ -344,9 +371,9 @@ describe('Atomic Design Organisms', () => {
         onConfirmPay={jest.fn()}
       />,
     );
-    expect(screen.getByText(/card details required/i)).toBeInTheDocument();
-    expect(screen.getByText(/quantity: 2 units/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(screen.getByText(/datos de tarjeta requeridos/i)).toBeInTheDocument();
+    expect(screen.getByText(/cantidad: 2 unidades/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     unmountBackdrop();
 
@@ -378,8 +405,8 @@ describe('Atomic Design Organisms', () => {
         onBackToStore={jest.fn()}
       />,
     );
-    expect(screen.getByText(/payment voided/i)).toBeInTheDocument();
-    expect(screen.getByText(/no stock was deducted/i)).toBeInTheDocument();
+    expect(screen.getByText(/pago anulado/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se descontó inventario/i)).toBeInTheDocument();
 
     rerender(
       <TransactionStatusPanel
@@ -390,6 +417,6 @@ describe('Atomic Design Organisms', () => {
         onBackToStore={jest.fn()}
       />,
     );
-    expect(screen.getByText(/payment could not be completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se pudo completar el pago/i)).toBeInTheDocument();
   });
 });

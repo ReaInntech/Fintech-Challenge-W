@@ -144,7 +144,7 @@ describe('checkout-api.client', () => {
       json: () => Promise.reject(new Error('not json')),
     } as unknown as Response);
     await expect(fetchProductsCatalog({ fetchImpl: invalidJsonFetch })).rejects.toThrow(
-      'Request failed with status 503',
+      'La solicitud falló con el código 503.',
     );
 
     const networkErrFetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
@@ -154,7 +154,7 @@ describe('checkout-api.client', () => {
 
     const emptyJsonErr = jest.fn().mockResolvedValue(makeJsonResponse({}, 400));
     await expect(fetchProductsCatalog({ fetchImpl: emptyJsonErr })).rejects.toThrow(
-      'Request failed with status 400',
+      'La solicitud falló con el código 400.',
     );
   });
 

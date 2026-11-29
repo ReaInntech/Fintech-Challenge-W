@@ -14,19 +14,21 @@ type Story = StoryObj<typeof FormField>;
 export const Default: Story = {
   args: {
     htmlFor: 'email',
-    label: 'Email address',
+    label: 'Correo electrónico',
     required: true,
-    helperText: 'Receipt and delivery updates will be sent here.',
-    children: <Input id="email" type="email" placeholder="laura@example.com" />,
+    helperText: 'Enviaremos el comprobante y actualizaciones de tu envío a este correo.',
+    children: <Input id="email" type="email" placeholder="Ingresa tu correo electrónico" />,
   },
 };
 
 export const WithError: Story = {
   args: {
     htmlFor: 'email-err',
-    label: 'Email address',
+    label: 'Correo electrónico',
     required: true,
-    error: 'Enter a valid email address',
-    children: <Input id="email-err" type="email" defaultValue="bad-email" hasError />,
+    error: 'Ingresa un correo electrónico válido',
+    children: (
+      <Input id="email-err" type="email" placeholder="Ingresa tu correo electrónico" hasError />
+    ),
   },
 };

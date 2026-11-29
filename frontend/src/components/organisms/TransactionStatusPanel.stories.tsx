@@ -73,7 +73,7 @@ export const Declined: Story = {
       currency: 'COP',
       status: 'DECLINED',
       gatewayTransactionId: '15113-1735000000-99999',
-      gatewayStatusMessage: 'Insufficient funds on card.',
+      gatewayStatusMessage: 'Fondos insuficientes en la tarjeta.',
       cardBrand: 'MASTERCARD',
       cardLastFour: '5100',
       installments: 3,

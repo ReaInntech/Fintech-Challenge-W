@@ -64,6 +64,6 @@ export const ErrorState: Story = {
   args: {
     products: [],
     status: 'failed',
-    error: 'Unable to reach checkout server.',
+    error: 'No fue posible conectar con el servidor de pagos.',
   },
 };

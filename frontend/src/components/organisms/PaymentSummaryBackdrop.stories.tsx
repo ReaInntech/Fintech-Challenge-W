@@ -59,6 +59,6 @@ export const RequiresCardReentryAfterRefresh: Story = {
 
 export const WithPaymentError: Story = {
   args: {
-    error: 'Payment gateway could not tokenize card. Please check CVC and try again.',
+    error: 'La pasarela de pagos no pudo validar la tarjeta. Verifica el CVC e intenta de nuevo.',
   },
 };

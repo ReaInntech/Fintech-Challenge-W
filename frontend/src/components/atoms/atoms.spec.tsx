@@ -19,18 +19,22 @@ describe('Atomic Design — Atoms', () => {
 
     rerender(
       <Button variant="secondary" loading>
-        Processing
+        Procesando
       </Button>,
     );
     expect(screen.getByRole('button')).toBeDisabled();
-    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Cargando' })).toBeInTheDocument();
   });
 
   it('renders Input error state and end adornment', () => {
     render(
-      <Input aria-label="Card number" hasError endAdornment={<CardBrandLogo brand="VISA" />} />,
+      <Input
+        aria-label="Número de tarjeta"
+        hasError
+        endAdornment={<CardBrandLogo brand="VISA" />}
+      />,
     );
-    const input = screen.getByLabelText('Card number');
+    const input = screen.getByLabelText('Número de tarjeta');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveClass('text-input__control--error', 'text-input__control--with-adornment');
     expect(screen.getByLabelText('Visa')).toBeInTheDocument();
@@ -39,34 +43,36 @@ describe('Atomic Design — Atoms', () => {
   it('renders Badge, Spinner, CardBrandLogo brands, and formatted PriceTag', () => {
     render(
       <div>
-        <Badge tone="warning">Only 2 left</Badge>
-        <Spinner size="lg" label="Waiting" />
+        <Badge tone="warning">Solo quedan 2</Badge>
+        <Spinner size="lg" label="Esperando" />
         <CardBrandLogo brand="MASTERCARD" />
         <CardBrandLogo brand={null} />
         <PriceTag amountInCents={28900000} size="lg" />
       </div>,
     );
 
-    expect(screen.getByText('Only 2 left')).toHaveClass('badge', 'badge--warning');
-    expect(screen.getByRole('status', { name: 'Waiting' })).toHaveClass('spinner--lg');
+    expect(screen.getByText('Solo quedan 2')).toHaveClass('badge', 'badge--warning');
+    expect(screen.getByRole('status', { name: 'Esperando' })).toHaveClass('spinner--lg');
     expect(screen.getByLabelText('MasterCard')).toBeInTheDocument();
-    expect(screen.getByLabelText('Card')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tarjeta')).toBeInTheDocument();
     expect(screen.getByText('$289.000 COP')).toHaveClass('price-tag--lg');
   });
 
   it('renders default props for Badge, Button, PriceTag, and Spinner', () => {
     render(
       <div>
-        <Badge>Default</Badge>
-        <Button>Default button</Button>
+        <Badge>Predeterminado</Badge>
+        <Button>Botón predeterminado</Button>
         <PriceTag amountInCents={1500000} />
         <Spinner />
       </div>,
     );
 
-    expect(screen.getByText('Default')).toHaveClass('badge--neutral');
-    expect(screen.getByRole('button', { name: 'Default button' })).toHaveClass('btn--primary');
+    expect(screen.getByText('Predeterminado')).toHaveClass('badge--neutral');
+    expect(screen.getByRole('button', { name: 'Botón predeterminado' })).toHaveClass(
+      'btn--primary',
+    );
     expect(screen.getByText('$15.000 COP')).toHaveClass('price-tag--md');
-    expect(screen.getByRole('status', { name: 'Loading' })).toHaveClass('spinner--md');
+    expect(screen.getByRole('status', { name: 'Cargando' })).toHaveClass('spinner--md');
   });
 });

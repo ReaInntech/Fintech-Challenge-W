@@ -12,7 +12,7 @@ type Story = StoryObj<typeof Button>;
 
 export const Primary: Story = {
   args: {
-    children: 'Pay with credit card',
+    children: 'Pagar con tarjeta de crédito',
     variant: 'primary',
     fullWidth: true,
   },
@@ -20,14 +20,14 @@ export const Primary: Story = {
 
 export const Secondary: Story = {
   args: {
-    children: 'Back to store',
+    children: 'Volver a la tienda',
     variant: 'secondary',
   },
 };
 
 export const Loading: Story = {
   args: {
-    children: 'Processing payment...',
+    children: 'Procesando pago...',
     variant: 'primary',
     loading: true,
     fullWidth: true,
@@ -36,7 +36,7 @@ export const Loading: Story = {
 
 export const Disabled: Story = {
   args: {
-    children: 'Out of stock',
+    children: 'Agotado',
     variant: 'primary',
     disabled: true,
     fullWidth: true,
