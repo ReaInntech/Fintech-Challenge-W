@@ -30,6 +30,7 @@ junit.xml
 # AWS CDK outputs
 cdk.out/
 .cdk.staging/
+.staging/
 
 # Logs
 logs/
