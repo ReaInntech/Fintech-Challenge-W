@@ -31,6 +31,7 @@ junit.xml
 cdk.out/
 .cdk.staging/
 .staging/
+cdk.context.json
 
 # Logs
 logs/
