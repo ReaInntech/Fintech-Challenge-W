@@ -7,11 +7,11 @@ interface StepMeta {
 }
 
 const STEPS: readonly StepMeta[] = [
-  { index: 1, label: 'Product' },
-  { index: 2, label: 'Card' },
-  { index: 3, label: 'Summary' },
-  { index: 4, label: 'Paying' },
-  { index: 5, label: 'Done' },
+  { index: 1, label: 'Producto' },
+  { index: 2, label: 'Tarjeta' },
+  { index: 3, label: 'Resumen' },
+  { index: 4, label: 'Pagando' },
+  { index: 5, label: 'Listo' },
 ];
 
 function stepToIndex(step: CheckoutStep): number {
@@ -37,7 +37,7 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
   const activeIndex = stepToIndex(currentStep);
 
   return (
-    <nav className="step-indicator" aria-label="Checkout progress">
+    <nav className="step-indicator" aria-label="Progreso de compra">
       <ol className="step-indicator__list">
         {STEPS.map((item) => {
           const isCompleted = item.index < activeIndex;

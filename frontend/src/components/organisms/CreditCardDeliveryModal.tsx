@@ -12,6 +12,13 @@ import {
   validateCvc,
   validateLuhn,
 } from '../../utils/card.validators';
+import {
+  COLOMBIA_COUNTRY,
+  COLOMBIA_DEPARTMENTS,
+  COLOMBIA_PHONE_PREFIX,
+  extractColombiaLocalPhone,
+  formatColombiaFullPhone,
+} from '../../utils/colombia-departments';
 import { DeliveryFormErrors, validateDeliveryForm } from '../../utils/delivery.validators';
 import { Badge, Button, CardBrandLogo, Input, PriceTag } from '../atoms';
 import { FormField } from '../molecules';
@@ -69,6 +76,7 @@ export function CreditCardDeliveryModal({
   const [deliveryErrors, setDeliveryErrors] = useState<DeliveryFormErrors>({});
 
   const detectedBrand = detectCardBrand(cardNumber);
+  const localPhoneDigits = extractColombiaLocalPhone(delivery.phone);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -99,29 +107,35 @@ export function CreditCardDeliveryModal({
     const brand = detectCardBrand(digits);
 
     if (!brand) {
-      nextCardErrors.cardNumber = 'Only Visa and MasterCard credit cards are supported';
+      nextCardErrors.cardNumber = 'Solo se aceptan tarjetas de crédito Visa y MasterCard';
     } else if (!validateLuhn(digits)) {
-      nextCardErrors.cardNumber = 'Enter a valid credit card number';
+      nextCardErrors.cardNumber = 'Ingresa un número de tarjeta de crédito válido';
     }
 
     const expiryCheck = parseAndValidateExpiry(expiry);
     if (!expiryCheck.valid) {
-      nextCardErrors.expiry = expiryCheck.error ?? 'Invalid expiration date';
+      nextCardErrors.expiry = expiryCheck.error ?? 'Fecha de vencimiento inválida';
     }
 
     if (!validateCvc(cvc)) {
-      nextCardErrors.cvc = 'CVC must be 3 numeric digits';
+      nextCardErrors.cvc = 'El CVC debe tener 3 dígitos numéricos';
     }
 
     if (!validateCardholderName(cardHolder)) {
-      nextCardErrors.cardHolder = 'Enter the full name printed on the card (min 5 characters)';
+      nextCardErrors.cardHolder =
+        'Ingresa el nombre completo impreso en la tarjeta (mínimo 5 caracteres)';
     }
 
     if (!acceptedTerms) {
-      nextCardErrors.acceptedTerms = 'You must accept the payment terms to continue';
+      nextCardErrors.acceptedTerms = 'Debes aceptar los términos de pago para continuar';
     }
 
-    const nextDeliveryErrors = validateDeliveryForm(delivery);
+    const normalizedPhone = formatColombiaFullPhone(localPhoneDigits);
+    const deliveryToValidate: CustomerDeliveryInfo = {
+      ...delivery,
+      phone: normalizedPhone,
+    };
+    const nextDeliveryErrors = validateDeliveryForm(deliveryToValidate);
 
     setCardErrors(nextCardErrors);
     setDeliveryErrors(nextDeliveryErrors);
@@ -137,7 +151,7 @@ export function CreditCardDeliveryModal({
     const trimmedDelivery: CustomerDeliveryInfo = {
       fullName: delivery.fullName.trim(),
       email: delivery.email.trim(),
-      phone: delivery.phone.trim(),
+      phone: normalizedPhone,
       address: delivery.address.trim(),
       city: delivery.city.trim(),
       region: delivery.region.trim(),
@@ -169,7 +183,7 @@ export function CreditCardDeliveryModal({
         <header className="checkout-modal__header">
           <div className="checkout-modal__heading">
             <h2 id="checkout-modal-title" className="checkout-modal__title">
-              Credit card &amp; delivery
+              Tarjeta de crédito y envío
             </h2>
             <p className="checkout-modal__subtitle">
               {product.name} × {quantity}
@@ -181,7 +195,7 @@ export function CreditCardDeliveryModal({
               variant="ghost"
               onClick={onClose}
               disabled={isSubmitting}
-              aria-label="Close payment modal"
+              aria-label="Cerrar modal de pago"
             >
               ✕
             </Button>
@@ -192,10 +206,10 @@ export function CreditCardDeliveryModal({
           <div className="checkout-modal__body">
             {requiresCardReentry && (
               <div className="checkout-modal__notice" role="status">
-                <Badge tone="warning">Security notice</Badge>
+                <Badge tone="warning">Aviso de seguridad</Badge>
                 <p className="checkout-modal__notice-text">
-                  Your delivery information was restored. For your security, please re-enter your
-                  credit card details.
+                  Tus datos de envío fueron recuperados. Por tu seguridad, ingresa nuevamente los
+                  datos de tu tarjeta de crédito.
                 </p>
               </div>
             )}
@@ -207,21 +221,21 @@ export function CreditCardDeliveryModal({
             )}
 
             <fieldset className="checkout-modal__section">
-              <legend className="checkout-modal__legend">Payment card details</legend>
+              <legend className="checkout-modal__legend">Datos de la tarjeta</legend>
 
               <FormField
                 htmlFor="checkout-card-number"
-                label="Card number"
+                label="Número de tarjeta"
                 required
                 error={cardErrors.cardNumber}
-                helperText="Visa and MasterCard accepted"
+                helperText="Aceptamos tarjetas Visa y MasterCard"
               >
                 <Input
                   id="checkout-card-number"
                   type="text"
                   inputMode="numeric"
                   autoComplete="cc-number"
-                  placeholder="4242 4242 4242 4242"
+                  placeholder="Ingresa los dígitos de tu tarjeta"
                   value={cardNumber}
                   hasError={Boolean(cardErrors.cardNumber)}
                   endAdornment={<CardBrandLogo brand={detectedBrand} />}
@@ -237,7 +251,7 @@ export function CreditCardDeliveryModal({
               <div className="checkout-modal__row checkout-modal__row--2col">
                 <FormField
                   htmlFor="checkout-card-expiry"
-                  label="Expiry (MM/YY)"
+                  label="Vencimiento (MM/AA)"
                   required
                   error={cardErrors.expiry}
                 >
@@ -246,7 +260,7 @@ export function CreditCardDeliveryModal({
                     type="text"
                     inputMode="numeric"
                     autoComplete="cc-exp"
-                    placeholder="12/29"
+                    placeholder="MM/AA"
                     maxLength={5}
                     value={expiry}
                     hasError={Boolean(cardErrors.expiry)}
@@ -265,7 +279,7 @@ export function CreditCardDeliveryModal({
                     type="password"
                     inputMode="numeric"
                     autoComplete="cc-csc"
-                    placeholder="123"
+                    placeholder="3 dígitos al reverso"
                     maxLength={3}
                     value={cvc}
                     hasError={Boolean(cardErrors.cvc)}
@@ -282,7 +296,7 @@ export function CreditCardDeliveryModal({
               <div className="checkout-modal__row checkout-modal__row--holder">
                 <FormField
                   htmlFor="checkout-card-holder"
-                  label="Cardholder name"
+                  label="Nombre del titular"
                   required
                   error={cardErrors.cardHolder}
                 >
@@ -290,7 +304,7 @@ export function CreditCardDeliveryModal({
                     id="checkout-card-holder"
                     type="text"
                     autoComplete="cc-name"
-                    placeholder="LAURA GOMEZ"
+                    placeholder="Nombre tal como aparece en la tarjeta"
                     value={cardHolder}
                     hasError={Boolean(cardErrors.cardHolder)}
                     onChange={(event) => {
@@ -302,7 +316,7 @@ export function CreditCardDeliveryModal({
                   />
                 </FormField>
 
-                <FormField htmlFor="checkout-installments" label="Installments" required>
+                <FormField htmlFor="checkout-installments" label="Cuotas" required>
                   <select
                     id="checkout-installments"
                     className="checkout-modal__select"
@@ -311,7 +325,7 @@ export function CreditCardDeliveryModal({
                   >
                     {INSTALLMENT_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {option === 1 ? '1 installment' : `${option} installments`}
+                        {option === 1 ? '1 cuota' : `${option} cuotas`}
                       </option>
                     ))}
                   </select>
@@ -320,11 +334,11 @@ export function CreditCardDeliveryModal({
             </fieldset>
 
             <fieldset className="checkout-modal__section" onBlur={handleDeliveryBlur}>
-              <legend className="checkout-modal__legend">Customer &amp; shipping details</legend>
+              <legend className="checkout-modal__legend">Datos del cliente y envío</legend>
 
               <FormField
                 htmlFor="checkout-full-name"
-                label="Full name"
+                label="Nombre completo"
                 required
                 error={deliveryErrors.fullName}
               >
@@ -332,7 +346,7 @@ export function CreditCardDeliveryModal({
                   id="checkout-full-name"
                   type="text"
                   autoComplete="name"
-                  placeholder="Laura Gomez"
+                  placeholder="Ingresa tu nombre y apellido"
                   value={delivery.fullName}
                   hasError={Boolean(deliveryErrors.fullName)}
                   onChange={(event) => updateDeliveryField('fullName', event.target.value)}
@@ -342,7 +356,7 @@ export function CreditCardDeliveryModal({
               <div className="checkout-modal__row checkout-modal__row--2col">
                 <FormField
                   htmlFor="checkout-email"
-                  label="Email"
+                  label="Correo electrónico"
                   required
                   error={deliveryErrors.email}
                 >
@@ -350,7 +364,7 @@ export function CreditCardDeliveryModal({
                     id="checkout-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="laura@example.com"
+                    placeholder="Ingresa tu correo electrónico"
                     value={delivery.email}
                     hasError={Boolean(deliveryErrors.email)}
                     onChange={(event) => updateDeliveryField('email', event.target.value)}
@@ -359,25 +373,69 @@ export function CreditCardDeliveryModal({
 
                 <FormField
                   htmlFor="checkout-phone"
-                  label="Phone"
+                  label="Teléfono"
                   required
                   error={deliveryErrors.phone}
                 >
+                  <div className="checkout-modal__phone-group">
+                    <span className="checkout-modal__phone-prefix" aria-hidden="true">
+                      {COLOMBIA_PHONE_PREFIX}
+                    </span>
+                    <Input
+                      id="checkout-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      placeholder="Ingresa tu número celular"
+                      maxLength={10}
+                      value={localPhoneDigits}
+                      hasError={Boolean(deliveryErrors.phone)}
+                      onChange={(event) =>
+                        updateDeliveryField('phone', formatColombiaFullPhone(event.target.value))
+                      }
+                    />
+                  </div>
+                </FormField>
+              </div>
+
+              <div className="checkout-modal__row checkout-modal__row--2col">
+                <FormField htmlFor="checkout-country" label="País" required>
                   <Input
-                    id="checkout-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="+573001234567"
-                    value={delivery.phone}
-                    hasError={Boolean(deliveryErrors.phone)}
-                    onChange={(event) => updateDeliveryField('phone', event.target.value)}
+                    id="checkout-country"
+                    type="text"
+                    value={COLOMBIA_COUNTRY}
+                    disabled
+                    readOnly
+                    aria-readonly="true"
                   />
+                </FormField>
+
+                <FormField
+                  htmlFor="checkout-region"
+                  label="Departamento"
+                  required
+                  error={deliveryErrors.region}
+                >
+                  <select
+                    id="checkout-region"
+                    className={`checkout-modal__select ${deliveryErrors.region ? 'checkout-modal__select--error' : ''}`}
+                    value={delivery.region}
+                    aria-invalid={Boolean(deliveryErrors.region)}
+                    onChange={(event) => updateDeliveryField('region', event.target.value)}
+                  >
+                    <option value="">Selecciona un departamento</option>
+                    {COLOMBIA_DEPARTMENTS.map((department) => (
+                      <option key={department} value={department}>
+                        {department}
+                      </option>
+                    ))}
+                  </select>
                 </FormField>
               </div>
 
               <FormField
                 htmlFor="checkout-address"
-                label="Shipping address"
+                label="Dirección de envío"
                 required
                 error={deliveryErrors.address}
               >
@@ -385,17 +443,17 @@ export function CreditCardDeliveryModal({
                   id="checkout-address"
                   type="text"
                   autoComplete="street-address"
-                  placeholder="Calle 100 # 15-20 Apto 402"
+                  placeholder="Ingresa dirección, apartamento o referencias"
                   value={delivery.address}
                   hasError={Boolean(deliveryErrors.address)}
                   onChange={(event) => updateDeliveryField('address', event.target.value)}
                 />
               </FormField>
 
-              <div className="checkout-modal__row checkout-modal__row--3col">
+              <div className="checkout-modal__row checkout-modal__row--2col">
                 <FormField
                   htmlFor="checkout-city"
-                  label="City"
+                  label="Ciudad"
                   required
                   error={deliveryErrors.city}
                 >
@@ -403,7 +461,7 @@ export function CreditCardDeliveryModal({
                     id="checkout-city"
                     type="text"
                     autoComplete="address-level2"
-                    placeholder="Bogota"
+                    placeholder="Ingresa tu ciudad o municipio"
                     value={delivery.city}
                     hasError={Boolean(deliveryErrors.city)}
                     onChange={(event) => updateDeliveryField('city', event.target.value)}
@@ -411,33 +469,17 @@ export function CreditCardDeliveryModal({
                 </FormField>
 
                 <FormField
-                  htmlFor="checkout-region"
-                  label="Department / Region"
-                  required
-                  error={deliveryErrors.region}
-                >
-                  <Input
-                    id="checkout-region"
-                    type="text"
-                    autoComplete="address-level1"
-                    placeholder="Cundinamarca"
-                    value={delivery.region}
-                    hasError={Boolean(deliveryErrors.region)}
-                    onChange={(event) => updateDeliveryField('region', event.target.value)}
-                  />
-                </FormField>
-
-                <FormField
                   htmlFor="checkout-postal-code"
-                  label="Postal code"
+                  label="Código postal"
                   required
                   error={deliveryErrors.postalCode}
                 >
                   <Input
                     id="checkout-postal-code"
                     type="text"
+                    inputMode="numeric"
                     autoComplete="postal-code"
-                    placeholder="110111"
+                    placeholder="Ingresa el código postal"
                     value={delivery.postalCode}
                     hasError={Boolean(deliveryErrors.postalCode)}
                     onChange={(event) => updateDeliveryField('postalCode', event.target.value)}
@@ -445,7 +487,9 @@ export function CreditCardDeliveryModal({
                 </FormField>
               </div>
             </fieldset>
+          </div>
 
+          <footer className="checkout-modal__footer">
             <div className="checkout-modal__terms">
               <label className="checkout-modal__checkbox-label" htmlFor="checkout-terms">
                 <input
@@ -461,7 +505,7 @@ export function CreditCardDeliveryModal({
                   }}
                 />
                 <span>
-                  I accept the{' '}
+                  Acepto los{' '}
                   {acceptancePermalink ? (
                     <a
                       href={acceptancePermalink}
@@ -469,22 +513,22 @@ export function CreditCardDeliveryModal({
                       rel="noopener noreferrer"
                       className="checkout-modal__link"
                     >
-                      payment terms and conditions
+                      términos y condiciones de pago
                     </a>
                   ) : (
-                    'payment terms and conditions'
+                    'términos y condiciones de pago'
                   )}
                   {personalDataAuthPermalink ? (
                     <>
                       {' '}
-                      and{' '}
+                      y la{' '}
                       <a
                         href={personalDataAuthPermalink}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="checkout-modal__link"
                       >
-                        personal data policy
+                        política de tratamiento de datos personales
                       </a>
                     </>
                   ) : null}
@@ -497,15 +541,15 @@ export function CreditCardDeliveryModal({
                 </p>
               )}
             </div>
-          </div>
 
-          <footer className="checkout-modal__footer">
-            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={isSubmitting}>
-              Continue to summary
-            </Button>
+            <div className="checkout-modal__footer-actions">
+              <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" loading={isSubmitting}>
+                Continuar al resumen
+              </Button>
+            </div>
           </footer>
         </form>
       </div>

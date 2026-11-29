@@ -100,7 +100,7 @@ describe('card-tokenizer.client', () => {
       json: () => Promise.reject(new Error('invalid')),
     } as unknown as Response);
     await expect(tokenizeCardDirect(SAMPLE_CARD, { fetchImpl: nonJsonErr })).rejects.toThrow(
-      'Card tokenization failed with status 500',
+      'No se pudo tokenizar la tarjeta (código 500).',
     );
 
     const emptyId = jest.fn().mockResolvedValue(makeJsonResponse({ data: {} }, 200));
@@ -117,7 +117,7 @@ describe('card-tokenizer.client', () => {
       .fn()
       .mockResolvedValue(makeJsonResponse({ error: { messages: { number: ['   '] } } }, 422));
     await expect(tokenizeCardDirect(SAMPLE_CARD, { fetchImpl: blankMessagesErr })).rejects.toThrow(
-      'Card tokenization failed with status 422',
+      'No se pudo tokenizar la tarjeta (código 422).',
     );
   });
 

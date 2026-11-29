@@ -19,7 +19,7 @@ export function StorefrontTemplate({ currentStep, children }: StorefrontTemplate
             </span>
             <div className="storefront-layout__brand-copy">
               <h1 className="storefront-layout__brand-title">NovaGear Store</h1>
-              <p className="storefront-layout__brand-subtitle">Direct Tech Catalog · COP</p>
+              <p className="storefront-layout__brand-subtitle">Catálogo Tecnológico · Colombia</p>
             </div>
           </div>
 
@@ -36,7 +36,7 @@ export function StorefrontTemplate({ currentStep, children }: StorefrontTemplate
       <footer className="storefront-layout__footer">
         <div className="storefront-layout__container">
           <p className="storefront-layout__footer-text">
-            NovaGear Store · Encrypted Credit Card Checkout (Sandbox Mode)
+            NovaGear Store · Pago Seguro con Tarjeta de Crédito (Modo Sandbox)
           </p>
         </div>
       </footer>

@@ -77,7 +77,7 @@ export function parseAndValidateExpiry(
 ): ExpiryValidationResult {
   const match = rawExpiry.trim().match(/^(\d{2})\/(\d{2})$/);
   if (!match) {
-    return { valid: false, month: '', year: '', error: 'Use MM/YY format' };
+    return { valid: false, month: '', year: '', error: 'Usa el formato MM/AA' };
   }
 
   const monthStr = match[1];
@@ -86,14 +86,14 @@ export function parseAndValidateExpiry(
   const fullYear = 2000 + Number(yearStr);
 
   if (monthNum < 1 || monthNum > 12) {
-    return { valid: false, month: monthStr, year: yearStr, error: 'Invalid expiration month' };
+    return { valid: false, month: monthStr, year: yearStr, error: 'Mes de expiración inválido' };
   }
 
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 
   if (fullYear < currentYear || (fullYear === currentYear && monthNum < currentMonth)) {
-    return { valid: false, month: monthStr, year: yearStr, error: 'Card has expired' };
+    return { valid: false, month: monthStr, year: yearStr, error: 'La tarjeta está vencida' };
   }
 
   return { valid: true, month: monthStr, year: yearStr };

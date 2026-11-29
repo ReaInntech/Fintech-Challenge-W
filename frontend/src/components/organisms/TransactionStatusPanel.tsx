@@ -10,6 +10,32 @@ export interface TransactionStatusPanelProps {
   readonly onBackToStore: () => void;
 }
 
+function translateStatusBadge(status: TransactionRecord['status']): string {
+  switch (status) {
+    case 'APPROVED':
+      return 'APROBADO';
+    case 'DECLINED':
+      return 'RECHAZADO';
+    case 'VOIDED':
+      return 'ANULADO';
+    case 'ERROR':
+      return 'ERROR';
+    default:
+      return 'PENDIENTE';
+  }
+}
+
+function translateDeliveryStatus(status: DeliveryRecord['status']): string {
+  switch (status) {
+    case 'ASSIGNED':
+      return 'ASIGNADO';
+    case 'IN_TRANSIT':
+      return 'EN CAMINO';
+    case 'DELIVERED':
+      return 'ENTREGADO';
+  }
+}
+
 export function TransactionStatusPanel({
   isProcessing,
   activeTransactionReference,
@@ -20,15 +46,15 @@ export function TransactionStatusPanel({
   if (isProcessing || !transaction || transaction.status === 'PENDING') {
     return (
       <section className="status-panel status-panel--processing" aria-live="polite">
-        <Spinner size="lg" label="Processing payment" />
-        <Badge tone="neutral">Processing</Badge>
-        <h2 className="status-panel__title">Authorizing your payment</h2>
+        <Spinner size="lg" label="Procesando pago" />
+        <Badge tone="neutral">Procesando</Badge>
+        <h2 className="status-panel__title">Autorizando tu pago</h2>
         <p className="status-panel__message">
-          Please wait while we confirm your credit card transaction with the payment gateway.
+          Por favor espera mientras confirmamos tu transacción con la pasarela de pagos.
         </p>
         {activeTransactionReference && (
           <p className="status-panel__ref">
-            Reference: <strong>{activeTransactionReference}</strong>
+            Referencia: <strong>{activeTransactionReference}</strong>
           </p>
         )}
       </section>
@@ -38,17 +64,17 @@ export function TransactionStatusPanel({
   const isApproved = transaction.status === 'APPROVED';
   const statusTone = isApproved ? 'success' : 'danger';
   const statusHeading = isApproved
-    ? 'Payment approved'
+    ? 'Pago aprobado'
     : transaction.status === 'DECLINED'
-      ? 'Payment declined'
+      ? 'Pago rechazado'
       : transaction.status === 'VOIDED'
-        ? 'Payment voided'
-        : 'Payment could not be completed';
+        ? 'Pago anulado'
+        : 'No se pudo completar el pago';
 
   const statusMessage = isApproved
-    ? 'Your order has been confirmed, inventory has been reserved, and delivery has been assigned.'
+    ? 'Tu pedido fue confirmado, el inventario fue reservado y tu envío ya fue asignado.'
     : (transaction.gatewayStatusMessage ??
-      'The payment gateway declined or could not authorize this transaction. No stock was deducted.');
+      'La pasarela de pagos rechazó o no pudo autorizar esta transacción. No se descontó inventario.');
 
   return (
     <section
@@ -58,24 +84,24 @@ export function TransactionStatusPanel({
       <div className="status-panel__icon" aria-hidden="true">
         {isApproved ? '✓' : '!'}
       </div>
-      <Badge tone={statusTone}>{transaction.status}</Badge>
+      <Badge tone={statusTone}>{translateStatusBadge(transaction.status)}</Badge>
       <h2 className="status-panel__title">{statusHeading}</h2>
       <p className="status-panel__message">{statusMessage}</p>
 
       <dl className="status-panel__summary">
         <div className="status-panel__row">
-          <dt>Reference</dt>
+          <dt>Referencia</dt>
           <dd>{transaction.reference}</dd>
         </div>
         {transaction.gatewayTransactionId && (
           <div className="status-panel__row">
-            <dt>Gateway ID</dt>
+            <dt>ID de pasarela</dt>
             <dd>{transaction.gatewayTransactionId}</dd>
           </div>
         )}
         {transaction.cardBrand && transaction.cardLastFour && (
           <div className="status-panel__row">
-            <dt>Card</dt>
+            <dt>Tarjeta</dt>
             <dd className="status-panel__card-cell">
               <CardBrandLogo brand={transaction.cardBrand} />
               <span>
@@ -85,7 +111,7 @@ export function TransactionStatusPanel({
           </div>
         )}
         <div className="status-panel__row">
-          <dt>Total amount</dt>
+          <dt>Valor total</dt>
           <dd>
             <PriceTag amountInCents={transaction.totalAmountInCents} size="md" />
           </dd>
@@ -95,11 +121,11 @@ export function TransactionStatusPanel({
       {isApproved && delivery && (
         <div className="status-panel__delivery">
           <div className="status-panel__delivery-header">
-            <h3 className="status-panel__delivery-title">Delivery assigned</h3>
-            <Badge tone="success">{delivery.status}</Badge>
+            <h3 className="status-panel__delivery-title">Envío asignado</h3>
+            <Badge tone="success">{translateDeliveryStatus(delivery.status)}</Badge>
           </div>
           <p className="status-panel__delivery-code">
-            Tracking code: <strong>{delivery.trackingCode}</strong>
+            Código de seguimiento: <strong>{delivery.trackingCode}</strong>
           </p>
           <p className="status-panel__delivery-address">
             {delivery.address}, {delivery.city}, {delivery.region} ({delivery.postalCode})
@@ -109,7 +135,7 @@ export function TransactionStatusPanel({
 
       <div className="status-panel__actions">
         <Button variant="primary" fullWidth onClick={onBackToStore}>
-          Back to store
+          Volver a la tienda
         </Button>
       </div>
     </section>

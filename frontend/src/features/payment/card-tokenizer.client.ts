@@ -52,7 +52,7 @@ function extractGatewayError(body: GatewayTokenErrorResponse | null, status: num
   if (body?.error?.reason) {
     return body.error.reason;
   }
-  return `Card tokenization failed with status ${status}`;
+  return `No se pudo tokenizar la tarjeta (código ${status}).`;
 }
 
 /**
@@ -69,7 +69,7 @@ export async function tokenizeCardDirect(
 
   if (!baseUrl || !publicKey) {
     throw new ApiError(
-      'Payment Gateway public configuration is missing. Please contact support.',
+      'Falta la configuración pública de la pasarela de pagos. Contacta a soporte.',
       500,
       'GATEWAY_CONFIG_MISSING',
     );
@@ -96,7 +96,7 @@ export async function tokenizeCardDirect(
     });
   } catch {
     throw new ApiError(
-      'Unable to reach the Payment Gateway to tokenize your card. Please try again.',
+      'No fue posible conectar con la pasarela de pagos para validar tu tarjeta. Intenta de nuevo.',
       0,
       'GATEWAY_NETWORK_ERROR',
     );
@@ -121,7 +121,7 @@ export async function tokenizeCardDirect(
 
   if (!cardToken) {
     throw new ApiError(
-      'Payment Gateway returned an invalid card token response.',
+      'La pasarela de pagos devolvió una respuesta de token inválida.',
       502,
       'INVALID_TOKEN_RESPONSE',
     );

@@ -3,6 +3,7 @@ import {
   NonSensitiveCardSummary,
 } from '../../features/checkout/checkout.types';
 import { CheckoutFees, ProductItem } from '../../features/products/products.types';
+import { COLOMBIA_COUNTRY } from '../../utils/colombia-departments';
 import { Badge, Button, CardBrandLogo } from '../atoms';
 import { CostBreakdownRow } from '../molecules';
 import './PaymentSummaryBackdrop.css';
@@ -42,9 +43,9 @@ export function PaymentSummaryBackdrop({
       <div className="payment-backdrop__back-layer">
         <header className="payment-backdrop__top-bar">
           <div>
-            <p className="payment-backdrop__eyebrow">Step 3 of 5</p>
+            <p className="payment-backdrop__eyebrow">Paso 3 de 5</p>
             <h2 id="payment-backdrop-title" className="payment-backdrop__title">
-              Payment summary
+              Resumen de pago
             </h2>
           </div>
           <div className="payment-backdrop__actions">
@@ -54,7 +55,7 @@ export function PaymentSummaryBackdrop({
               onClick={onEditDetails}
               disabled={isSubmitting}
             >
-              Edit
+              Editar
             </button>
             <button
               type="button"
@@ -62,7 +63,7 @@ export function PaymentSummaryBackdrop({
               onClick={onCancel}
               disabled={isSubmitting}
             >
-              Cancel
+              Cancelar
             </button>
           </div>
         </header>
@@ -73,14 +74,14 @@ export function PaymentSummaryBackdrop({
             <div className="payment-backdrop__product-meta">
               <strong className="payment-backdrop__product-name">{product.name}</strong>
               <span className="payment-backdrop__product-qty">
-                Quantity: {quantity} {quantity === 1 ? 'unit' : 'units'}
+                Cantidad: {quantity} {quantity === 1 ? 'unidad' : 'unidades'}
               </span>
             </div>
           </div>
 
           <div className="payment-backdrop__details-grid">
             <div className="payment-backdrop__detail-block">
-              <span className="payment-backdrop__detail-label">Payment method</span>
+              <span className="payment-backdrop__detail-label">Método de pago</span>
               {cardSummary ? (
                 <div className="payment-backdrop__card-line">
                   <CardBrandLogo brand={cardSummary.cardBrand} />
@@ -89,15 +90,15 @@ export function PaymentSummaryBackdrop({
                   </span>
                 </div>
               ) : (
-                <span className="payment-backdrop__detail-value">Card details required</span>
+                <span className="payment-backdrop__detail-value">Datos de tarjeta requeridos</span>
               )}
             </div>
 
             <div className="payment-backdrop__detail-block">
-              <span className="payment-backdrop__detail-label">Deliver to</span>
+              <span className="payment-backdrop__detail-label">Enviar a</span>
               <span className="payment-backdrop__detail-value">
                 {customerDelivery.fullName} — {customerDelivery.address}, {customerDelivery.city},{' '}
-                {customerDelivery.region}
+                {customerDelivery.region}, {COLOMBIA_COUNTRY}
               </span>
             </div>
           </div>
@@ -106,36 +107,36 @@ export function PaymentSummaryBackdrop({
 
       <div className="payment-backdrop__sheet">
         <div className="payment-backdrop__handle" aria-hidden="true" />
-        <h3 className="payment-backdrop__sheet-title">Order breakdown (COP)</h3>
+        <h3 className="payment-backdrop__sheet-title">Desglose del pedido (COP)</h3>
 
         <div className="payment-backdrop__rows">
           <CostBreakdownRow
-            label="Product amount"
+            label="Valor del producto"
             subtitle={`${product.name} × ${quantity}`}
             amountInCents={productAmountInCents}
           />
           <CostBreakdownRow
-            label="Base fee"
-            subtitle="Platform & secure processing fee"
+            label="Tarifa base"
+            subtitle="Plataforma y procesamiento seguro"
             amountInCents={fees.baseFeeInCents}
           />
           <CostBreakdownRow
-            label="Delivery fee"
-            subtitle="Tracked national courier shipping"
+            label="Tarifa de envío"
+            subtitle="Envío nacional con seguimiento"
             amountInCents={fees.deliveryFeeInCents}
           />
-          <CostBreakdownRow label="Total to pay" amountInCents={totalAmountInCents} isTotal />
+          <CostBreakdownRow label="Total a pagar" amountInCents={totalAmountInCents} isTotal />
         </div>
 
         {requiresCardReentry && (
           <div className="payment-backdrop__alert payment-backdrop__alert--warning" role="status">
-            <Badge tone="warning">Card re-entry required</Badge>
+            <Badge tone="warning">Reingreso de tarjeta requerido</Badge>
             <p className="payment-backdrop__alert-text">
-              Your delivery details were preserved after refreshing the page, but credit card
-              credentials are never saved in the browser. Re-enter your card to complete payment.
+              Tus datos de envío se conservaron, pero la sesión de tu tarjeta expiró o no está
+              disponible. Reingresa los datos de tu tarjeta para completar el pago.
             </p>
             <Button variant="secondary" fullWidth onClick={onEditDetails}>
-              Re-enter card details
+              Reingresar datos de tarjeta
             </Button>
           </div>
         )}
@@ -154,10 +155,10 @@ export function PaymentSummaryBackdrop({
             disabled={requiresCardReentry || isSubmitting}
             onClick={onConfirmPay}
           >
-            Pay now
+            Pagar ahora
           </Button>
           <p className="payment-backdrop__security-note">
-            Card details are tokenized directly with the payment gateway over HTTPS.
+            Los datos de tu tarjeta se tokenizan directamente con la pasarela de pagos sobre HTTPS.
           </p>
         </div>
       </div>

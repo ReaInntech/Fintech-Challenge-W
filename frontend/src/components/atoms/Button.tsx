@@ -41,7 +41,7 @@ export function Button({
     >
       {loading && (
         <span className="btn__spinner">
-          <Spinner size="sm" label="Loading" />
+          <Spinner size="sm" label="Cargando" />
         </span>
       )}
       <span className="btn__label">{children}</span>

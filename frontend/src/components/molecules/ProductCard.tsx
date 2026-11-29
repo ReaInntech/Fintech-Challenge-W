@@ -22,10 +22,10 @@ export function ProductCard({ product, onPayWithCreditCard }: ProductCardProps) 
   const outOfStock = product.stock <= 0;
   const stockTone = outOfStock ? 'danger' : product.stock <= 3 ? 'warning' : 'success';
   const stockLabel = outOfStock
-    ? 'Out of stock'
+    ? 'Agotado'
     : product.stock === 1
-      ? 'Only 1 unit left'
-      : `${product.stock} units available`;
+      ? 'Solo queda 1 unidad'
+      : `${product.stock} unidades disponibles`;
 
   return (
     <article className={`product-card ${outOfStock ? 'product-card--out-of-stock' : ''}`}>
@@ -62,7 +62,7 @@ export function ProductCard({ product, onPayWithCreditCard }: ProductCardProps) 
           disabled={outOfStock}
           onClick={() => onPayWithCreditCard(product.id, Math.max(1, effectiveQuantity))}
         >
-          {outOfStock ? 'Out of stock' : 'Pay with credit card'}
+          {outOfStock ? 'Agotado' : 'Pagar con tarjeta de crédito'}
         </Button>
       </div>
     </article>

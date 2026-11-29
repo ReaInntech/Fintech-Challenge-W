@@ -13,7 +13,7 @@ type Story = StoryObj<typeof Input>;
 
 export const Default: Story = {
   args: {
-    placeholder: 'Enter cardholder full name',
+    placeholder: 'Ingresa el nombre tal como aparece en la tarjeta',
   },
 };
 

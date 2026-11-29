@@ -13,20 +13,20 @@ type Story = StoryObj<typeof Badge>;
 export const InStock: Story = {
   args: {
     tone: 'success',
-    children: '8 units available',
+    children: '8 unidades disponibles',
   },
 };
 
 export const LowStock: Story = {
   args: {
     tone: 'warning',
-    children: 'Only 2 left',
+    children: 'Solo quedan 2 unidades',
   },
 };
 
 export const OutOfStock: Story = {
   args: {
     tone: 'danger',
-    children: 'Out of stock',
+    children: 'Agotado',
   },
 };

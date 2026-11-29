@@ -12,7 +12,7 @@ type Story = StoryObj<typeof CostBreakdownRow>;
 
 export const LineItem: Story = {
   args: {
-    label: 'Product subtotal',
+    label: 'Valor del producto',
     subtitle: '2 × $159.000 COP',
     amountInCents: 31800000,
   },
@@ -20,7 +20,7 @@ export const LineItem: Story = {
 
 export const TotalRow: Story = {
   args: {
-    label: 'Total to pay',
+    label: 'Total a pagar',
     amountInCents: 33300000,
     isTotal: true,
   },

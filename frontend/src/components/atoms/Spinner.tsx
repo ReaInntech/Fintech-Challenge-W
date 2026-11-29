@@ -7,7 +7,7 @@ export interface SpinnerProps {
   readonly label?: string;
 }
 
-export function Spinner({ size = 'md', label = 'Loading' }: SpinnerProps) {
+export function Spinner({ size = 'md', label = 'Cargando' }: SpinnerProps) {
   return (
     <span
       className={`spinner spinner--${size}`}

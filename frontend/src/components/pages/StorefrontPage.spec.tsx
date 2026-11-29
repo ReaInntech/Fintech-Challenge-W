@@ -95,23 +95,25 @@ function createMockDeps(overrides: Partial<StorefrontPageDeps> = {}): Storefront
 }
 
 function fillValidModalForm() {
-  fireEvent.change(screen.getByLabelText(/card number/i), {
+  fireEvent.change(screen.getByLabelText(/número de tarjeta/i), {
     target: { value: '4242424242424242' },
   });
-  fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '1229' } });
+  fireEvent.change(screen.getByLabelText(/vencimiento/i), { target: { value: '1229' } });
   fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '123' } });
-  fireEvent.change(screen.getByLabelText(/cardholder name/i), {
+  fireEvent.change(screen.getByLabelText(/nombre del titular/i), {
     target: { value: 'Laura Gomez' },
   });
-  fireEvent.change(screen.getByLabelText(/^full name/i), { target: { value: 'Laura Gomez' } });
-  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'laura@example.com' } });
-  fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: '+573001234567' } });
-  fireEvent.change(screen.getByLabelText(/shipping address/i), {
+  fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Laura Gomez' } });
+  fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
+    target: { value: 'laura@example.com' },
+  });
+  fireEvent.change(screen.getByLabelText(/teléfono/i), { target: { value: '3001234567' } });
+  fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Cundinamarca' } });
+  fireEvent.change(screen.getByLabelText(/dirección de envío/i), {
     target: { value: 'Calle 100 # 15-20' },
   });
-  fireEvent.change(screen.getByLabelText(/city/i), { target: { value: 'Bogota' } });
-  fireEvent.change(screen.getByLabelText(/department/i), { target: { value: 'Cundinamarca' } });
-  fireEvent.change(screen.getByLabelText(/postal code/i), { target: { value: '110111' } });
+  fireEvent.change(screen.getByLabelText(/ciudad/i), { target: { value: 'Bogota' } });
+  fireEvent.change(screen.getByLabelText(/código postal/i), { target: { value: '110111' } });
   fireEvent.click(screen.getByRole('checkbox'));
 }
 
@@ -144,20 +146,20 @@ describe('StorefrontPage 5-step checkout flow', () => {
 
     // Step 1: Product catalog loads
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
-    expect(screen.getByText('5 units available')).toBeInTheDocument();
+    expect(screen.getByText('5 unidades disponibles')).toBeInTheDocument();
 
     // Open Step 2 Modal and verify incremental delivery persistence on blur
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     fillValidModalForm();
-    fireEvent.blur(screen.getByLabelText(/email/i));
+    fireEvent.blur(screen.getByLabelText(/correo electrónico/i));
     expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY) ?? '').toContain('laura@example.com');
 
     // Step 2 submit tokenizes directly and moves to Step 3 Backdrop
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
 
-    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
+    expect(await screen.findByText(/resumen de pago/i)).toBeInTheDocument();
     expect(deps.tokenizeCardDirect).toHaveBeenCalledTimes(1);
 
     // Verify zero raw PAN/CVC in Redux state, localStorage, or sessionStorage
@@ -171,13 +173,20 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(serializedSession).toContain('tok_sandbox_123');
 
     // Step 3 -> Step 4 Pay
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }));
 
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     expect(screen.getByText('ORD-2026-100')).toBeInTheDocument();
     expect(screen.getByText('TRK-BOG-100')).toBeInTheDocument();
     expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
     expect(deps.createCheckoutTransaction).toHaveBeenCalledTimes(1);
+    expect(deps.createCheckoutTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: expect.objectContaining({
+          phone: '+573001234567',
+        }),
+      }),
+    );
     expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
       'tx-100',
       expect.objectContaining({
@@ -190,8 +199,8 @@ describe('StorefrontPage 5-step checkout flow', () => {
     );
 
     // Step 5: Return to store with updated live stock (4 units)
-    fireEvent.click(screen.getByRole('button', { name: /back to store/i }));
-    expect(await screen.findByText('4 units available')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /volver a la tienda/i }));
+    expect(await screen.findByText('4 unidades disponibles')).toBeInTheDocument();
   });
 
   it('recovers Step 3 after browser refresh with one-click Pay when valid cardToken is in sessionStorage', async () => {
@@ -223,14 +232,14 @@ describe('StorefrontPage 5-step checkout flow', () => {
       </Provider>,
     );
 
-    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
-    expect(screen.queryByText(/card re-entry required/i)).not.toBeInTheDocument();
-    const payButton = screen.getByRole('button', { name: /pay now/i });
+    expect(await screen.findByText(/resumen de pago/i)).toBeInTheDocument();
+    expect(screen.queryByText(/reingreso de tarjeta requerido/i)).not.toBeInTheDocument();
+    const payButton = screen.getByRole('button', { name: /pagar ahora/i });
     expect(payButton).toBeEnabled();
 
     fireEvent.click(payButton);
 
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
       'tx-100',
       expect.objectContaining({
@@ -273,20 +282,20 @@ describe('StorefrontPage 5-step checkout flow', () => {
     );
 
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
     fillValidModalForm();
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
 
-    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+    expect(await screen.findByText(/resumen de pago/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }));
 
     expect(await screen.findByText('Temporary backend timeout')).toBeInTheDocument();
     // Token is preserved -> Pay now stays enabled for immediate retry
-    const retryPayButton = screen.getByRole('button', { name: /pay now/i });
+    const retryPayButton = screen.getByRole('button', { name: /pagar ahora/i });
     expect(retryPayButton).toBeEnabled();
 
     fireEvent.click(retryPayButton);
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     expect(createTxMock).toHaveBeenCalledTimes(2);
   });
 
@@ -318,12 +327,12 @@ describe('StorefrontPage 5-step checkout flow', () => {
       </Provider>,
     );
 
-    const payButton = await screen.findByRole('button', { name: /pay now/i });
+    const payButton = await screen.findByRole('button', { name: /pagar ahora/i });
     // Fire two rapid synchronous clicks before React re-renders
     fireEvent.click(payButton);
     fireEvent.click(payButton);
 
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     // Existing PENDING transaction was reused and payment executed exactly once
     expect(deps.createCheckoutTransaction).not.toHaveBeenCalled();
     expect(deps.executeCheckoutPayment).toHaveBeenCalledTimes(1);
@@ -405,9 +414,9 @@ describe('StorefrontPage 5-step checkout flow', () => {
       </Provider>,
     );
 
-    expect(screen.getByText(/authorizing your payment/i)).toBeInTheDocument();
+    expect(screen.getByText(/autorizando tu pago/i)).toBeInTheDocument();
 
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     expect(screen.getByText('TRK-REC-99')).toBeInTheDocument();
     expect(fetchStatusMock).toHaveBeenCalledTimes(2);
   });
@@ -425,9 +434,9 @@ describe('StorefrontPage 5-step checkout flow', () => {
     );
 
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
     fillValidModalForm();
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Card declined by tokenizer')).toBeInTheDocument();
@@ -549,21 +558,22 @@ describe('StorefrontPage 5-step checkout flow', () => {
       </Provider>,
     );
 
-    expect(await screen.findByText(/card re-entry required/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /re-enter card details/i }));
+    expect(await screen.findByText(/reingreso de tarjeta requerido/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /reingresar datos de tarjeta/i }));
 
     // Delivery details are preserved while card credentials must be re-entered
     expect(screen.getByDisplayValue('laura@example.com')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/card number/i), {
+    expect(screen.getByDisplayValue('3001234567')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/número de tarjeta/i), {
       target: { value: '4242424242424242' },
     });
-    fireEvent.change(screen.getByLabelText(/expiry/i), { target: { value: '1229' } });
+    fireEvent.change(screen.getByLabelText(/vencimiento/i), { target: { value: '1229' } });
     fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /pay now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /pagar ahora/i }));
 
-    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pago aprobado/i)).toBeInTheDocument();
     expect(fetchConfigMock).toHaveBeenCalledTimes(2);
     expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
       'tx-100',
@@ -596,7 +606,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
           currency: 'COP' as const,
           status: 'DECLINED' as const,
           gatewayTransactionId: 'gw-declined',
-          gatewayStatusMessage: 'Insufficient funds',
+          gatewayStatusMessage: 'Fondos insuficientes',
           cardBrand: 'VISA' as const,
           cardLastFour: '4242',
           installments: 1,
@@ -613,19 +623,19 @@ describe('StorefrontPage 5-step checkout flow', () => {
       </Provider>,
     );
 
-    expect(await screen.findByText('5 units available')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    expect(await screen.findByText('5 unidades disponibles')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
     fillValidModalForm();
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /pay now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /pagar ahora/i }));
 
-    expect(await screen.findByText(/payment declined/i)).toBeInTheDocument();
-    expect(screen.getByText('Insufficient funds')).toBeInTheDocument();
+    expect(await screen.findByText(/pago rechazado/i)).toBeInTheDocument();
+    expect(screen.getByText('Fondos insuficientes')).toBeInTheDocument();
     expect(store.getState().products.items[0].stock).toBe(5);
     expect(fetchProductsMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /back to store/i }));
-    expect(await screen.findByText('5 units available')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /volver a la tienda/i }));
+    expect(await screen.findByText('5 unidades disponibles')).toBeInTheDocument();
     expect(store.getState().products.items[0].stock).toBe(5);
   });
 
@@ -647,7 +657,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
     );
 
     expect(await screen.findByText('Catalog offline')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
   });
 
@@ -663,17 +673,17 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
 
     // Cancel from Step 2 modal
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(store.getState().checkout.step).toBe('PRODUCT_CATALOG');
 
     // Cancel from Step 3 backdrop
-    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pagar con tarjeta de crédito/i }));
     fillValidModalForm();
-    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continuar al resumen/i }));
+    expect(await screen.findByText(/resumen de pago/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
     expect(store.getState().checkout.step).toBe('PRODUCT_CATALOG');
     expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
   });

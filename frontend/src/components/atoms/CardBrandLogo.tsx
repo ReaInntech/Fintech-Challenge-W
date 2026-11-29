@@ -41,7 +41,7 @@ export function CardBrandLogo({ brand }: CardBrandLogoProps) {
   }
 
   return (
-    <span className="card-brand-logo card-brand-logo--unknown" aria-label="Card">
+    <span className="card-brand-logo card-brand-logo--unknown" aria-label="Tarjeta">
       <svg viewBox="0 0 48 30" className="card-brand-logo__svg" aria-hidden="true">
         <rect width="48" height="30" rx="5" fill="#E2E8F0" />
         <rect x="6" y="8" width="36" height="5" rx="1" fill="#94A3B8" />
