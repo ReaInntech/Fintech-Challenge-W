@@ -1,6 +1,6 @@
 # Milestone Spec: M8 — Final Security Audit & Spanish Documentation
 
-> **Status:** Approved — In Progress  
+> **Status:** Completed — Ready for PR Review  
 > **Branch:** `docs/readme-spanish`  
 > **Parent Plan:** `docs/plan.md`  
 > **Technical Decisions:** `docs/decisions.md`  
@@ -56,7 +56,7 @@ Execute the final repository-wide security, confidentiality, secret-hygiene, OWA
 
 ## 4. Ordered Mini-Tasks (Commits on `docs/readme-spanish`)
 
-- [ ] `M8.0` — `docs(sdd): add M8 security audit and Spanish README specification`
-- [ ] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
-- [ ] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
+- [x] `M8.0` — `docs(sdd): add M8 security audit and Spanish README specification`
+- [x] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
+- [x] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
 
