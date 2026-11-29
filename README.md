@@ -319,9 +319,9 @@ cp infra/.env.example infra/.env   # completar variables
 
 | Criterio | Estado | Cómo se cumple en esta implementación |
 | :--- | :---: | :--- |
-| **README completado correctamente** | `[x]` | Documentación completa en español con arquitectura, flujo de 5 pasos, diagrama ER en Mermaid, URL pública de Swagger, enlace a colección Postman, tablas de cobertura Jest (`>80%`), controles OWASP, despliegue en AWS y guía local/cloud (sin menciones de marca externa ni credenciales). |
+| **README completado correctamente** | `[x]` | Documentación completa en español con arquitectura, flujo de 5 pasos, diagrama ER en Mermaid, URL pública de Swagger, enlace a colección Postman, tablas de cobertura Jest (`>80%`), controles OWASP, despliegue en AWS y guía local/cloud (sin menciones de marca (M*-1)OMPI ni credenciales). |
 | **Imágenes rápidas y sin desbordamientos UI/UX** | `[x]` | 5 ilustraciones SVG locales ultraligeras (`454 B` – `1.5 KB`) con `loading="lazy"`, contenedores acotados (`height: 11rem; object-fit: contain; overflow: hidden`) y miniaturas `52×52` con `flex-shrink: 0` en el Backdrop, evitando CLS y desbordamientos en móvil y escritorio. |
-| **Funcionalidad completa del flujo de pago con tarjeta (5 pasos)** | `[x]` | Catálogo con stock en vivo → Modal de tarjeta y envío (validaciones en tiempo real Luhn/`MM/AA`/CVC, detección Visa/MasterCard, UX Colombia `+57` fijo, 33 departamentos, país bloqueado, términos fijos sobre los botones) → Resumen Material Backdrop → Pago real en Sandbox con liquidación atómica de inventario + creación de `Delivery` → Retorno al catálogo con stock actualizado y resiliencia ante `F5` en todos los pasos (`ADR-028`). |
+| **Funcionalidad completa del flujo de pago con tarjeta (5 pasos)** | `[x]` | Catálogo con stock en vivo → Modal de tarjeta y envío (validaciones en tiempo real Luhn/`MM/AA`/CVC, detección Visa/MasterCard, UX, mercado Colombia no COP,  `+57` fijo, 33 departamentos, país bloqueado) → Resumen Material Backdrop → Pago real en Sandbox con liquidación atómica de inventario + creación de `Delivery` → Retorno al catálogo con stock actualizado y resiliencia ante `F5` en todos los pasos (`ADR-028`). |
 | **API REST funcionando correctamente** | `[x]` | 12 endpoints REST en NestJS + Prisma/PostgreSQL con semántica HTTP correcta (`200/201/400/401/404/409/502`), totales autoritativos en centavos COP (`BigInt`), firma SHA-256, polling acotado + sincronización bajo demanda + webhook verificado con `timingSafeEqual`, prevención de sobreventa y cobros duplicados (`409`), Swagger público (`/api/docs`) y colección Postman. |
 | **Cobertura >80% con pruebas unitarias (Backend y Frontend)** | `[x]` | Pruebas escritas con **Jest** y validadas en CI: **Backend** `96.24%` Stmts / `82.89%` Branches / `98.86%` Funcs / `96.12%` Lines (77 tests); **Frontend** `98.38%` Stmts / `95.38%` Branches / `100.00%` Funcs / `98.35%` Lines (60 tests); más 4 pruebas de aserciones CDK en `infra/`. |
 | **App y API desplegados en la nube (AWS)** | `[~]` | Backend (`CheckoutBackendStack-prod`: Lambda + API Gateway HTTPS + Swagger) y Base de Datos (`CheckoutDatabaseStack-prod`: RDS PostgreSQL 16 TLS) activos y verificados en vivo en AWS `us-east-2`. `CheckoutFrontendStack-prod` (S3 privado + CloudFront OAC) está definido, sintetizado y probado con AWS CDK, pendiente únicamente de la aprobación de cuenta CloudFront por AWS Support para publicar su URL HTTPS con `./scripts/deploy-aws.sh`. |
@@ -346,3 +346,15 @@ Además de los requisitos solicitados, se incorporaron prácticas e infraestruct
   - [`scripts/prepare-lambda-bundle.sh`](scripts/prepare-lambda-bundle.sh): empaquetado optimizado de Lambda (poda de dependencias de compilación de `280 MB` a `118 MB`) con prueba real de carga del handler Node antes del despliegue.
   - [`scripts/deploy-aws.sh`](scripts/deploy-aws.sh): despliegue automatizado de los 3 stacks CDK, sincronización de migraciones/seed en RDS y publicación del Frontend con invalidación de CloudFront.
 - **Pruebas E2E automatizadas para Backend y Pasarela Sandbox (`scripts/verify-e2e-sandbox.mjs`):** runner Node.js 22 ESM sin dependencias externas que verifica de punta a punta el Backend desplegado contra la pasarela Sandbox real (`APPROVED` + descuento atómico de stock + `Delivery`, `DECLINED` sin descuento de stock, guardia `409 Conflict` con token fresco, Swagger y cabeceras OWASP), protegido con `--confirm-live` para evitar modificaciones accidentales en entornos remotos.
+
+---
+
+## 12. Créditos y Herramientas de Desarrollo
+
+| Rol / Componente | Detalle |
+| :--- | :--- |
+| **Desarrollador** | Daniel Alberto Bernal |
+| **Metodología** | SDD liviano (*Spec-Driven Development*) |
+| **Modelo principal** | Gemini 4 Neon |
+| **Harness** | Antigravity |
+| **Modelo de revisión de Pull Requests** | Claude Opus |
