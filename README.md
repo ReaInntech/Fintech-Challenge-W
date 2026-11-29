@@ -173,7 +173,7 @@ erDiagram
 
     DELIVERIES {
         uuid id PK
-        uuid transaction_id PK_UK_FK
+        uuid transaction_id FK "única 1:1"
         uuid customer_id FK
         uuid product_id FK
         int quantity
