@@ -10,7 +10,7 @@
 
 Executed via:
 ```bash
-node scripts/verify-e2e-sandbox.mjs --api-base https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api
+node scripts/verify-e2e-sandbox.mjs --api-base https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api --confirm-live
 ```
 
 | # | Verification Scenario | Result | Live Evidence |

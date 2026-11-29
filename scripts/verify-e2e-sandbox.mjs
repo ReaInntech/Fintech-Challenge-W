@@ -3,7 +3,7 @@
  * End-to-End Sandbox Payment Gateway & Checkout API Verification Runner (Node 22 ESM).
  *
  * Usage:
- *   node scripts/verify-e2e-sandbox.mjs --api-base https://<api-id>.execute-api.<region>.amazonaws.com/api
+ *   node scripts/verify-e2e-sandbox.mjs --api-base https://<api-id>.execute-api.<region>.amazonaws.com/api --confirm-live
  *   node scripts/verify-e2e-sandbox.mjs --api-base http://localhost:3000/api
  *
  * Reads PAYMENT_GATEWAY_BASE_URL and PAYMENT_GATEWAY_PUBLIC_KEY from environment variables
@@ -44,8 +44,30 @@ function parseApiBaseArg(argv) {
   return (process.env.API_BASE_URL ?? 'http://localhost:3000/api').replace(/\/+$/, '');
 }
 
+function isLocalTarget(apiBase) {
+  try {
+    const { hostname } = new URL(apiBase);
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '::1' ||
+      hostname === '[::1]'
+    );
+  } catch {
+    return false;
+  }
+}
+
 const fileEnv = loadEnvFallback(path.join(ROOT_DIR, 'backend/.env'));
 const API_BASE = parseApiBaseArg(process.argv.slice(2));
+const CONFIRM_LIVE = process.argv.includes('--confirm-live');
+
+if (!isLocalTarget(API_BASE) && !CONFIRM_LIVE) {
+  console.error(
+    `Error: Target API (${API_BASE}) is non-local and this runner creates Sandbox transactions and decrements inventory. Re-run with --confirm-live to proceed.`,
+  );
+  process.exit(1);
+}
 const GW_BASE = (process.env.PAYMENT_GATEWAY_BASE_URL ?? fileEnv.PAYMENT_GATEWAY_BASE_URL ?? '').replace(
   /\/+$/,
   '',
@@ -213,21 +235,33 @@ async function run() {
   );
 
   // 6. State-transition / Idempotency guard (paying an already-settled tx -> 409 Conflict)
+  // Fetch a fresh acceptanceToken first so 409 is guaranteed to come from the Backend
+  // state-transition guard rather than a consumed acceptance token.
+  const duplicateConfigRes = await fetch(`${API_BASE}/transactions/config`);
+  const duplicateConfigData = await duplicateConfigRes.json();
+  assert.equal(duplicateConfigRes.status, 200);
+  assert.ok(duplicateConfigData.acceptanceToken, 'Expected fresh acceptanceToken for duplicate check');
+
   const duplicatePayRes = await fetch(`${API_BASE}/transactions/${approvedTx.id}/pay`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify({
       cardToken: approvedCard.cardToken,
-      acceptanceToken: configData.acceptanceToken,
+      acceptanceToken: duplicateConfigData.acceptanceToken,
+      acceptPersonalAuthToken: duplicateConfigData.personalDataAuthToken ?? undefined,
       installments: 1,
       cardBrand: approvedCard.brand,
       cardLastFour: approvedCard.lastFour,
     }),
   });
+  const duplicatePayBody = await duplicatePayRes.json();
   assert.equal(duplicatePayRes.status, 409);
+  assert.equal(duplicatePayBody.code, 'INVALID_STATE_TRANSITION');
   const productAfterDuplicate = await (await fetch(`${API_BASE}/products/${targetProduct.id}`)).json();
   assert.equal(productAfterDuplicate.stock, stockBeforeDeclined);
-  console.log('  [PASS] 6/6 Duplicate payment guard -> 409 Conflict, stock untouched\n');
+  console.log(
+    '  [PASS] 6/6 Duplicate payment guard -> 409 Conflict (INVALID_STATE_TRANSITION) with fresh token, stock untouched\n',
+  );
   console.log('[E2E] ALL 6 LIVE SANDBOX CHECKS PASSED!');
 }
 
