@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import {
   proceedToSummary,
   resetCheckoutToCatalog,
+  saveCustomerDelivery,
   setActiveTransaction,
   setCheckoutError,
   setPaymentOutcome,
@@ -20,13 +21,13 @@ import {
   fetchProductsCatalog,
   fetchTransactionStatus,
   tokenizeCardDirect,
-  TokenizedCardResult,
 } from '../../features/payment';
 import {
   fetchProductsFailure,
   fetchProductsStart,
   fetchProductsSuccess,
 } from '../../features/products/products.slice';
+import { clearCardToken, loadValidCardToken, saveCardToken } from '../../utils/card-token-storage';
 import {
   CreditCardDeliveryModal,
   PaymentSummaryBackdrop,
@@ -77,16 +78,17 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   const depsRef = useRef<StorefrontPageDeps>({ ...DEFAULT_DEPS, ...customDeps });
   depsRef.current = { ...DEFAULT_DEPS, ...customDeps };
 
-  // ADR-025: Raw card inputs live strictly in ephemeral component ref memory
-  // between Step 2 and Step 3, and are scrubbed in `finally` immediately after tokenization.
-  const ephemeralCardRef = useRef<EphemeralCardInput | null>(null);
-  const [hasEphemeralCard, setHasEphemeralCard] = useState(false);
+  // ADR-028: Only the opaque, single-use gateway cardToken is stored in tab-scoped sessionStorage.
+  // Raw PAN, expiration date, and CVC never leave Step 2 or touch Redux / web storage.
+  const [hasValidToken, setHasValidToken] = useState<boolean>(() => Boolean(loadValidCardToken()));
+  const [isTokenizingCard, setIsTokenizingCard] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [checkoutConfig, setCheckoutConfig] = useState<CheckoutConfigResponse | null>(null);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
 
-  const clearEphemeralCard = useCallback(() => {
-    ephemeralCardRef.current = null;
-    setHasEphemeralCard(false);
+  const purgeCardToken = useCallback(() => {
+    clearCardToken();
+    setHasValidToken(false);
   }, []);
 
   const loadCatalog = useCallback(async () => {
@@ -187,7 +189,8 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
     productsState.items.find((item) => item.id === checkout.selectedProductId) ?? null;
 
   const handlePayWithCreditCard = (productId: string, quantity: number) => {
-    clearEphemeralCard();
+    purgeCardToken();
+    setModalError(null);
     dispatch(startCheckoutForProduct({ productId, quantity }));
     if (!checkoutConfig) {
       void loadCheckoutConfig();
@@ -195,67 +198,80 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   };
 
   const handleCloseModal = () => {
-    clearEphemeralCard();
+    purgeCardToken();
+    setModalError(null);
     dispatch(resetCheckoutToCatalog());
   };
 
-  const handleModalSubmit = ({
+  const handleDeliveryBlur = (draft: CustomerDeliveryInfo) => {
+    dispatch(saveCustomerDelivery(draft));
+  };
+
+  const handleModalSubmit = async ({
     card,
     customerDelivery,
   }: {
     card: EphemeralCardInput;
     customerDelivery: CustomerDeliveryInfo;
   }) => {
-    ephemeralCardRef.current = card;
-    setHasEphemeralCard(true);
-    dispatch(
-      proceedToSummary({
-        customerDelivery,
-        cardSummary: {
-          cardBrand: card.cardBrand,
-          cardLastFour: card.cardLastFour,
-          installments: card.installments,
-        },
-      }),
-    );
+    dispatch(saveCustomerDelivery(customerDelivery));
+    setIsTokenizingCard(true);
+    setModalError(null);
+
+    try {
+      const tokenized = await depsRef.current.tokenizeCardDirect(card);
+      saveCardToken(tokenized.cardToken);
+      setHasValidToken(true);
+      dispatch(
+        proceedToSummary({
+          customerDelivery,
+          cardSummary: {
+            cardBrand: tokenized.brand,
+            cardLastFour: tokenized.lastFour,
+            installments: card.installments,
+          },
+        }),
+      );
+    } catch (error) {
+      purgeCardToken();
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unable to validate card with the payment gateway. Please try again.';
+      setModalError(message);
+    } finally {
+      setIsTokenizingCard(false);
+    }
   };
 
   const handleEditDetails = () => {
+    setModalError(null);
     dispatch(setStep('PAYMENT_MODAL'));
   };
 
   const handleCancelCheckout = () => {
-    clearEphemeralCard();
+    purgeCardToken();
+    setModalError(null);
     dispatch(resetCheckoutToCatalog());
   };
 
   const handleConfirmPay = async () => {
-    if (!selectedProduct || !ephemeralCardRef.current || checkout.requiresCardReentry) {
-      dispatch(setCheckoutError('Please re-enter your credit card details before paying.'));
+    const cardToken = loadValidCardToken();
+    if (!selectedProduct || !checkout.cardSummary || !cardToken) {
+      purgeCardToken();
+      dispatch(
+        setCheckoutError('Your card session expired. Please re-enter your credit card details.'),
+      );
       return;
     }
 
-    // Retain only non-sensitive installments across subsequent Backend API calls
-    const installments = ephemeralCardRef.current.installments;
+    const { cardBrand, cardLastFour, installments } = checkout.cardSummary;
     setIsSubmittingPayment(true);
     dispatch(startPaymentProcessing());
 
     try {
       const config = checkoutConfig ?? (await depsRef.current.fetchCheckoutConfig());
       setCheckoutConfig(config);
-
-      let tokenized: TokenizedCardResult;
-      let cardToTokenize: EphemeralCardInput | null = ephemeralCardRef.current;
-      if (!cardToTokenize) {
-        throw new Error('Please re-enter your credit card details before paying.');
-      }
-      try {
-        tokenized = await depsRef.current.tokenizeCardDirect(cardToTokenize);
-      } finally {
-        // ADR-025: Immediately release all references to raw PAN/CVC after tokenization attempt
-        cardToTokenize = null;
-        clearEphemeralCard();
-      }
 
       const createdTransaction = await depsRef.current.createCheckoutTransaction({
         productId: selectedProduct.id,
@@ -280,14 +296,21 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         }),
       );
 
-      const outcome = await depsRef.current.executeCheckoutPayment(createdTransaction.id, {
-        cardToken: tokenized.cardToken,
-        acceptanceToken: config.acceptanceToken,
-        acceptPersonalAuthToken: config.personalDataAuthToken ?? undefined,
-        installments,
-        cardBrand: tokenized.brand,
-        cardLastFour: tokenized.lastFour,
-      });
+      // Token is preserved across transient pre-payment errors above, and purged
+      // immediately once submitted to the gateway's single-use payment endpoint.
+      let outcome;
+      try {
+        outcome = await depsRef.current.executeCheckoutPayment(createdTransaction.id, {
+          cardToken,
+          acceptanceToken: config.acceptanceToken,
+          acceptPersonalAuthToken: config.personalDataAuthToken ?? undefined,
+          installments,
+          cardBrand,
+          cardLastFour,
+        });
+      } finally {
+        purgeCardToken();
+      }
 
       dispatch(
         setPaymentOutcome({
@@ -300,7 +323,6 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         void loadCatalog();
       }
     } catch (error) {
-      clearEphemeralCard();
       const message =
         error instanceof Error ? error.message : 'Payment could not be processed. Try again.';
       dispatch(setCheckoutError(message));
@@ -310,14 +332,15 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   };
 
   const handleBackToStore = () => {
-    clearEphemeralCard();
+    purgeCardToken();
+    setModalError(null);
     dispatch(resetCheckoutToCatalog());
     void loadCatalog();
   };
 
   const showSummaryBackdrop = checkout.step === 'PAYMENT_SUMMARY' && selectedProduct !== null;
   const showStatusPanel = checkout.step === 'PROCESSING' || checkout.step === 'FINAL_STATUS';
-  const effectiveCardReentry = checkout.requiresCardReentry || !hasEphemeralCard;
+  const effectiveCardReentry = checkout.requiresCardReentry || !hasValidToken;
 
   return (
     <StorefrontTemplate currentStep={checkout.step}>
@@ -347,6 +370,9 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
           acceptancePermalink={checkoutConfig?.acceptancePermalink}
           personalDataAuthPermalink={checkoutConfig?.personalDataAuthPermalink}
           requiresCardReentry={effectiveCardReentry && Boolean(checkout.cardSummary)}
+          isSubmitting={isTokenizingCard}
+          submitError={modalError}
+          onDeliveryBlur={handleDeliveryBlur}
           onClose={handleCloseModal}
           onSubmit={handleModalSubmit}
         />
