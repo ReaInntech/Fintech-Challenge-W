@@ -111,6 +111,38 @@ sequenceDiagram
     FE-->>Usuario: Muestra comprobante -> Clic en "Volver a la tienda" -> Recarga stock en vivo
 ```
 
+### Galería de Pantallas (Escritorio `1280×800` y Móvil iPhone SE `375×667`)
+
+#### Paso 1 — Catálogo de Productos e Inventario en Vivo
+
+| Escritorio (`1280×800`) | Móvil iPhone SE (`375×667`) |
+| :---: | :---: |
+| <img src="docs/screenshots/01-catalogo-desktop.png" alt="Paso 1 - Catálogo de productos en escritorio" width="560" /> | <img src="docs/screenshots/01-catalogo-mobile.png" alt="Paso 1 - Catálogo de productos en móvil 375x667" width="220" /> |
+
+#### Paso 2 — Modal de Tarjeta de Crédito y Envío (Colombia `+57`, 33 Departamentos, Términos Fijos)
+
+| Escritorio (`1280×800`) | Móvil iPhone SE (`375×667`) |
+| :---: | :---: |
+| <img src="docs/screenshots/02-modal-tarjeta-envio-desktop.png" alt="Paso 2 - Modal de tarjeta y envío en escritorio" width="560" /> | <img src="docs/screenshots/02-modal-tarjeta-envio-mobile.png" alt="Paso 2 - Modal de tarjeta y envío en móvil 375x667" width="220" /> |
+
+#### Paso 3 — Resumen de Pago (Material Backdrop Resiliente a Recarga `F5`)
+
+| Escritorio (`1280×800`) | Móvil iPhone SE (`375×667`) |
+| :---: | :---: |
+| <img src="docs/screenshots/03-resumen-backdrop-desktop.png" alt="Paso 3 - Resumen de pago Material Backdrop en escritorio" width="560" /> | <img src="docs/screenshots/03-resumen-backdrop-mobile.png" alt="Paso 3 - Resumen de pago Material Backdrop en móvil 375x667" width="220" /> |
+
+#### Pasos 4 y 5 — Resultado Final: Pago Aprobado (`APROBADO` + Envío `ASIGNADO`)
+
+| Escritorio (`1280×800`) | Móvil iPhone SE (`375×667`) |
+| :---: | :---: |
+| <img src="docs/screenshots/04-pago-aprobado-desktop.png" alt="Paso 4 y 5 - Pago aprobado con envío asignado en escritorio" width="560" /> | <img src="docs/screenshots/04-pago-aprobado-mobile.png" alt="Paso 4 y 5 - Pago aprobado con envío asignado en móvil 375x667" width="220" /> |
+
+#### Pasos 4 y 5 — Resultado Final: Pago Rechazado (`RECHAZADO`, Inventario sin Cambios)
+
+<p align="center">
+  <img src="docs/screenshots/05-pago-rechazado-desktop.png" alt="Paso 4 y 5 - Pago rechazado en Sandbox sin descuento de stock" width="640" />
+</p>
+
 ---
 
 ## 3. Diseño del Modelo de Datos (PostgreSQL + Prisma)
