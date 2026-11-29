@@ -54,6 +54,34 @@ require_cmd() {
   fi
 }
 
+kill_tree() {
+  local pid="$1"
+  local signal="${2:-TERM}"
+  local child
+  if command -v pgrep >/dev/null 2>&1; then
+    while IFS= read -r child; do
+      [[ -n "$child" ]] && kill_tree "$child" "$signal"
+    done < <(pgrep -P "$pid" 2>/dev/null || true)
+  fi
+  if kill -0 "$pid" 2>/dev/null; then
+    kill "-$signal" "$pid" 2>/dev/null || true
+  fi
+}
+
+check_port_free() {
+  local port="$1"
+  local service_name="$2"
+  if command -v lsof >/dev/null 2>&1; then
+    local existing_pids
+    existing_pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+    if [[ -n "$existing_pids" ]]; then
+      echo "Error: Port $port ($service_name) is already in use by PID(s): $existing_pids" >&2
+      echo "Free it with: kill -9 $existing_pids" >&2
+      exit 1
+    fi
+  fi
+}
+
 cleanup() {
   local exit_code=$?
   trap - INT TERM EXIT
@@ -61,12 +89,11 @@ cleanup() {
     echo ""
     echo "[local-dev] Shutting down local services..."
     for pid in "${PIDS[@]}"; do
-      if command -v pkill >/dev/null 2>&1; then
-        pkill -TERM -P "$pid" 2>/dev/null || true
-      fi
-      if kill -0 "$pid" 2>/dev/null; then
-        kill -TERM "$pid" 2>/dev/null || true
-      fi
+      kill_tree "$pid" TERM
+    done
+    sleep 1
+    for pid in "${PIDS[@]}"; do
+      kill_tree "$pid" KILL
     done
     wait 2>/dev/null || true
   fi
@@ -88,6 +115,12 @@ fi
 if [[ ! -f "$ROOT_DIR/frontend/.env" ]]; then
   echo "Error: Missing frontend/.env. Copy frontend/.env.example to frontend/.env and configure public settings." >&2
   exit 1
+fi
+
+check_port_free 3000 "Backend API"
+check_port_free 5173 "Frontend SPA"
+if [[ "$WITH_STORYBOOK" == true ]]; then
+  check_port_free 6006 "Storybook"
 fi
 
 echo "[local-dev] Starting PostgreSQL 16 via Docker Compose..."

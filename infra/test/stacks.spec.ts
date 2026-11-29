@@ -7,9 +7,9 @@ import { DatabaseStack } from '../lib/database-stack';
 import { FrontendStack } from '../lib/frontend-stack';
 
 describe('AWS CDK Infrastructure Stacks', () => {
-  const testEnv = { account: '111122223333', region: 'us-east-1' };
+  const testEnv = { account: '111122223333', region: 'us-east-2' };
   const config = loadInfraConfig({
-    AWS_REGION: 'us-east-1',
+    AWS_REGION: 'us-east-2',
     ENVIRONMENT_NAME: 'test',
     CORS_ALLOWED_ORIGINS: 'https://d1234567890.cloudfront.net',
     PAYMENT_GATEWAY_BASE_URL: 'https://sandbox-gateway.example.invalid/v1',
@@ -65,7 +65,7 @@ describe('AWS CDK Infrastructure Stacks', () => {
     dbTemplate.hasResourceProperties('AWS::RDS::DBInstance', {
       Engine: 'postgres',
       DBInstanceClass: 'db.t4g.micro',
-      StorageType: 'gp3',
+      StorageType: 'gp2',
       StorageEncrypted: true,
       PubliclyAccessible: true,
       MultiAZ: false,

@@ -13,6 +13,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INFRA_DIR="$ROOT_DIR/infra"
 OUTPUTS_FILE="$INFRA_DIR/.staging/cdk-outputs.json"
 
+export PATH="$HOME/.local/bin:$PATH"
+
 require_cmd() {
   if ! command -v "$1" >/dev/null 2>&1; then
     echo "Error: Required command '$1' is not installed or not in PATH." >&2
@@ -24,15 +26,15 @@ require_cmd aws
 require_cmd node
 require_cmd npm
 
-echo "[deploy-aws] Verifying AWS credentials..."
-aws sts get-caller-identity >/dev/null
-
 if [[ -f "$INFRA_DIR/.env" ]]; then
   set -a
   # shellcheck disable=SC1090
   source "$INFRA_DIR/.env"
   set +a
 fi
+
+echo "[deploy-aws] Verifying AWS credentials (profile: ${AWS_PROFILE:-default}, region: ${AWS_REGION:-us-east-2})..."
+aws sts get-caller-identity >/dev/null
 
 for var in PAYMENT_GATEWAY_BASE_URL PAYMENT_GATEWAY_PUBLIC_KEY PAYMENT_GATEWAY_PRIVATE_KEY PAYMENT_GATEWAY_EVENTS_SECRET PAYMENT_GATEWAY_INTEGRITY_SECRET; do
   val="${!var:-}"

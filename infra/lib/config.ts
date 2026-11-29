@@ -23,7 +23,7 @@ export function extractOrigin(rawUrl: string): string {
 }
 
 export function loadInfraConfig(env: NodeJS.ProcessEnv = process.env): InfraDeployConfig {
-  const region = env.CDK_DEFAULT_REGION ?? env.AWS_REGION ?? 'us-east-1';
+  const region = env.CDK_DEFAULT_REGION ?? env.AWS_REGION ?? 'us-east-2';
   const account = env.CDK_DEFAULT_ACCOUNT ?? env.AWS_ACCOUNT_ID;
   const environmentName = (env.ENVIRONMENT_NAME ?? 'prod').trim();
 

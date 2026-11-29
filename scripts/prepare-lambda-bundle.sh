@@ -35,7 +35,19 @@ echo "[lambda-bundle] Installing production dependencies and Prisma Linux engine
   "$BACKEND_DIR/node_modules/.bin/prisma" generate --schema="$STAGE_DIR/prisma/schema.prisma"
 )
 
-# Remove non-Linux macOS/Windows query engines from the Lambda zip to reduce package size
+# Remove build-time Prisma CLI / migration engines / non-Linux binaries & source maps
+# so the unzipped AWS Lambda deployment package stays well under the 250 MB limit.
+rm -rf \
+  "$STAGE_DIR/node_modules/prisma" \
+  "$STAGE_DIR/node_modules/@prisma/engines" \
+  "$STAGE_DIR/node_modules/@prisma/engines-version" \
+  "$STAGE_DIR/node_modules/typescript" \
+  "$STAGE_DIR/node_modules/effect" \
+  "$STAGE_DIR/node_modules/fast-check" \
+  "$STAGE_DIR/node_modules/jiti" \
+  "$STAGE_DIR/node_modules/@microsoft" \
+  "$STAGE_DIR/prisma/migrations"
 find "$STAGE_DIR/node_modules/.prisma" -type f \( -name "*darwin*" -o -name "*.dll.node" \) -delete 2>/dev/null || true
+find "$STAGE_DIR/node_modules" -type f \( -name "*.map" -o -name "*.d.ts" \) -delete 2>/dev/null || true
 
 echo "[lambda-bundle] Staging complete: $(du -sh "$STAGE_DIR" | awk '{print $1}')"
