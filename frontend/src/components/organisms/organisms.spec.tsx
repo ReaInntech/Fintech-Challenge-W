@@ -97,6 +97,11 @@ describe('Atomic Design Organisms', () => {
     // Fixed +57 phone prefix is rendered next to the local phone input
     expect(screen.getByText('+57')).toBeInTheDocument();
 
+    // Terms and conditions checkbox is pinned inside the fixed footer above the action buttons
+    const termsCheckbox = screen.getByRole('checkbox');
+    expect(termsCheckbox.closest('footer')).toHaveClass('checkout-modal__footer');
+    expect(termsCheckbox.closest('.checkout-modal__body')).toBeNull();
+
     // Placeholders are instructional and contain zero test/fake card or personal data
     expect(screen.getByLabelText(/número de tarjeta/i)).toHaveAttribute(
       'placeholder',

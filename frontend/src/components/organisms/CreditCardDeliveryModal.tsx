@@ -487,7 +487,9 @@ export function CreditCardDeliveryModal({
                 </FormField>
               </div>
             </fieldset>
+          </div>
 
+          <footer className="checkout-modal__footer">
             <div className="checkout-modal__terms">
               <label className="checkout-modal__checkbox-label" htmlFor="checkout-terms">
                 <input
@@ -539,15 +541,15 @@ export function CreditCardDeliveryModal({
                 </p>
               )}
             </div>
-          </div>
 
-          <footer className="checkout-modal__footer">
-            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="primary" loading={isSubmitting}>
-              Continuar al resumen
-            </Button>
+            <div className="checkout-modal__footer-actions">
+              <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" loading={isSubmitting}>
+                Continuar al resumen
+              </Button>
+            </div>
           </footer>
         </form>
       </div>
