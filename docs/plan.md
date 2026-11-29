@@ -218,42 +218,64 @@ erDiagram
 | `GET` | `/api/deliveries/:id` | Get delivery record by ID | `200`, `404` |
 | `POST` | `/api/webhooks/payment` | Receive async Payment Gateway event notifications, verify SHA-256 checksum with `PAYMENT_GATEWAY_EVENTS_SECRET`, idempotently settle transaction + stock + delivery | `200`, `400`, `401` |
 
-### Payment Gateway Settlement Sequence
+### Payment Gateway Settlement Sequence (Resilient M5.5 / ADR-028 Flow)
 
 ```mermaid
 sequenceDiagram
     actor User
     participant FE as Frontend SPA (React + Redux)
-    participant GW as Payment Gateway (Sandbox)
+    participant ST as Browser Storage (localStorage + sessionStorage)
+    participant GW as Payment Gateway (Sandbox API v1)
     participant BE as Backend API (NestJS + Prisma)
 
+    Note over FE,BE: Step 1 — Catalog & Merchant Legal Acceptance
     FE->>BE: GET /api/products & GET /api/transactions/config
-    BE->>GW: GET /merchants/:publicKey (acceptance token)
-    BE-->>FE: Products + fees + acceptanceToken & termsUrl
+    BE->>GW: GET /v1/merchants/{publicKey}
+    GW-->>BE: presigned_acceptance + presigned_personal_data_auth
+    BE-->>FE: Products + COP fees + acceptanceToken & terms permalinks
 
-    User->>FE: Fill Card + Delivery Modal & Review Summary Backdrop
-    User->>FE: Click "Pay"
-    FE->>GW: POST /tokens/cards (Public Key, card data)
-    GW-->>FE: cardToken (tok_...)
+    Note over User,GW: Step 2 — Card & Delivery Modal (Early Tokenization)
+    User->>FE: Fill Card + Delivery Modal & Accept Terms
+    FE->>ST: localStorage: save customerDelivery incrementally on blur (zero PAN/CVC)
+    User->>FE: Click "Continue to summary"
+    FE->>GW: POST /v1/tokens/cards (Public Key + PAN/CVC/Expiry)
+    GW-->>FE: Opaque cardToken ("tok_..."), brand, last_four
+    FE->>FE: Scrub raw PAN/CVC immediately inside Step 2
+    FE->>ST: sessionStorage: save opaque cardToken (15m TTL) + localStorage: step=PAYMENT_SUMMARY
 
-    FE->>BE: POST /api/transactions (productId, qty, customer, delivery)
-    BE-->>FE: 201 Created (transactionId, reference, PENDING, authoritative totals)
+    Note over User,ST: Step 3 — Material Backdrop Summary (F5 Refresh Resilient)
+    FE-->>User: Show COP breakdown (Product + Base Fee + Delivery Fee = Total)
+    Note right of ST: On F5 reload, localStorage restores summary & sessionStorage restores valid cardToken
+
+    Note over User,BE: Step 4 — Authoritative Transaction, SHA-256 Signature & Atomic Settlement
+    User->>FE: Click "Pay now"
+    FE->>BE: POST /api/transactions (productId, qty, customer, shippingAddress)
+    Note right of ST: Transient pre-payment errors retain cardToken in sessionStorage for 1-click retry
+    BE-->>FE: 201 Created (transactionId, reference, PENDING, authoritative COP totals)
 
     FE->>BE: POST /api/transactions/:id/pay (cardToken, acceptanceToken, installments, cardMeta)
+    FE->>ST: Purge single-use cardToken from sessionStorage in finally
     BE->>BE: Compute SHA-256(reference + totalCents + "COP" + integritySecret)
-    BE->>GW: POST /transactions (Private Key + cardToken + signature)
+    BE->>GW: POST /v1/transactions (Private Key + cardToken + signature + installments)
     GW-->>BE: gatewayTransactionId (PENDING/APPROVED/DECLINED)
     loop Bounded Poll (max ~10s while PENDING)
-        BE->>GW: GET /transactions/:gatewayTransactionId
-        GW-->>BE: Final Status (APPROVED / DECLINED / ERROR)
+        BE->>GW: GET /v1/transactions/{gatewayTransactionId} (Private Key)
+        GW-->>BE: Final Status (APPROVED / DECLINED / ERROR / VOIDED)
     end
     alt APPROVED
         BE->>BE: Prisma $transaction: update Transaction + atomic stock decrement + create Delivery
-    else DECLINED / ERROR
-        BE->>BE: Update Transaction status + gatewayStatusMessage
+    else DECLINED / ERROR / VOIDED
+        BE->>BE: Update Transaction status + gatewayStatusMessage (stock untouched)
     end
     BE-->>FE: 200 OK (final transaction + delivery if approved)
-    FE->>User: Show Final Status -> Return to Product Page (fresh stock)
+
+    Note over GW,BE: Async Backup Channel — Verified Webhook
+    GW--)BE: POST /api/webhooks/payment (event + X-Event-Checksum)
+    BE->>BE: Verify SHA-256(properties + timestamp + eventsSecret) via timingSafeEqual & settle idempotently
+    BE--)GW: 200 OK
+
+    Note over User,FE: Step 5 — Final Status & Return to Catalog
+    FE->>User: Show Final Status -> Click "Back to store" -> Refresh live stock
 ```
 
 ### Pricing & Fee Rules (Server-Authoritative)
@@ -276,12 +298,16 @@ sequenceDiagram
 
 ### 5-Step UI State Machine (`checkoutSlice`)
 - `step`: `'PRODUCT_CATALOG' | 'PAYMENT_MODAL' | 'PAYMENT_SUMMARY' | 'PROCESSING' | 'FINAL_STATUS'`
-- Persisted safely to `localStorage` (schema-versioned key `checkout_app_state_v1`):
-  - `selectedProductId`, `quantity`
-  - `step` (if refreshed during `PAYMENT_SUMMARY` without an in-memory card, gracefully prompt user to re-enter card CVC/number while keeping all customer & delivery fields intact — because PAN/CVC are NEVER saved to `localStorage`!)
-  - `customerDelivery` (fullName, email, phone, address, city, region, postalCode)
-  - `activeTransactionId` & `activeTransactionReference` (if refreshed during `PROCESSING` or `FINAL_STATUS`, automatically resumes by calling `GET /api/transactions/:id`!)
-- **Strict Security Rule:** Card number, expiry, and CVC live ONLY in ephemeral component/ref memory during modal → summary submission and are wiped immediately after tokenization.
+- Persisted safely across refreshes:
+  - **`localStorage`** (schema-versioned key `checkout_app_state_v1`, strictly non-sensitive):
+    - `selectedProductId`, `quantity`, `step`
+    - `customerDelivery` (`fullName`, `email`, `phone`, `address`, `city`, `region`, `postalCode`) — saved incrementally on blur in Step 2 so partial form input survives a browser reload
+    - `cardSummary` (`cardBrand`, `cardLastFour`, `installments`)
+    - `activeTransactionId` & `activeTransactionReference` (if refreshed during `PROCESSING` or `FINAL_STATUS`, automatically resumes by polling `GET /api/transactions/:id`)
+  - **`sessionStorage`** (tab-scoped key `checkout_card_token_v1`, short TTL):
+    - Stores ONLY the opaque, single-use **`cardToken`** (`tok_...`) returned directly by the Payment Gateway when the user confirms Step 2 (`Continue to summary`), plus its expiration timestamp (`expiresAt`).
+    - Enables full browser-refresh resilience on Step 3 (`PAYMENT_SUMMARY`) and safe retries after transient network/backend errors without forcing card re-entry — cleared immediately after payment completion, cancellation, or token expiration/consumption.
+- **Strict Security Rule (`ADR-028`):** Raw card number (PAN), expiration date, and CVC NEVER enter Redux state, `localStorage`, `sessionStorage`, or Backend payloads; they are scrubbed inside Step 2 immediately upon direct gateway tokenization.
 
 ### Atomic Design + BEM CSS + Tailwind Tokens
 - **CSS Convention:** Each component defines semantic **BEM** classes (`.product-card`, `.product-card__stock--low`, `.checkout-modal__field`, `.payment-backdrop__sheet--expanded`) in colocated `.css` files using Flexbox/CSS Grid and shared CSS custom properties + Tailwind base/theme tokens.
@@ -413,6 +439,16 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
   - [x] `M5.3` — `feat(frontend): build Material-style PaymentSummaryBackdrop and TransactionStatusPanel organisms with stories`
   - [x] `M5.4` — `feat(frontend): assemble StorefrontTemplate and StorefrontPage with 5-step flow and refresh recovery`
 - **Verification Gate:** `lint`, `format:check`, `build`, `build-storybook`, and Jest `test:cov` (`>= 80%` across all 4 metrics) pass locally and in GitHub Actions CI; zero PAN/CVC in Redux/`localStorage`; zero horizontal overflow at `375×667`.
+
+### M5.5 — Resilient Checkout Tokenization & Incremental Form Recovery
+- **Branch:** `feat/frontend-resilient-tokenization`
+- **Spec:** `docs/specs/m5.5-resilient-tokenization.md`
+- **Mini-tasks (Commits):**
+  - [x] `M5.5.0` — `docs(sdd): add M5.5 resilient checkout tokenization spec, plan update, and ADR-028`
+  - [x] `M5.5.1` — `feat(frontend): add TTL-guarded sessionStorage card token helper and incremental Step 2 delivery persistence`
+  - [x] `M5.5.2` — `feat(frontend): tokenize card on Step 2 submit for refresh-resilient Step 3 payment and error retry`
+  - [x] `M5.5.3` — `test(frontend): update and expand unit & integration tests for refresh-resilient Step 2/3 recovery`
+- **Verification Gate:** Refreshing on Step 2 preserves delivery fields; refreshing on Step 3 preserves full state including active opaque `cardToken` in `sessionStorage` so "Pay now" remains immediately clickable without re-entering PAN/CVC; transient pre-payment errors retain the token for one-click retry while expired/consumed tokens safely prompt card re-entry; zero PAN/CVC persisted anywhere; Jest coverage remains `> 90%` and CI `4/4` green.
 
 ### M6 — Frontend Jest Unit Test Suite (>80% Coverage)
 - **Branch:** `test/frontend-unit-tests`

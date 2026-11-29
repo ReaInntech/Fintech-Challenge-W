@@ -90,6 +90,19 @@
   color: var(--color-ink-primary);
 }
 
+.checkout-modal__error-banner {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+}
+
+.checkout-modal__error-banner-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
 .checkout-modal__section {
   margin: 0;
   padding: 0;

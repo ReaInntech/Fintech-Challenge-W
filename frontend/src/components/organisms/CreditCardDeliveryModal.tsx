@@ -34,11 +34,14 @@ export interface CreditCardDeliveryModalProps {
   readonly acceptancePermalink?: string | null;
   readonly personalDataAuthPermalink?: string | null;
   readonly requiresCardReentry?: boolean;
+  readonly isSubmitting?: boolean;
+  readonly submitError?: string | null;
+  readonly onDeliveryBlur?: (delivery: CustomerDeliveryInfo) => void;
   readonly onClose: () => void;
   readonly onSubmit: (payload: {
     readonly card: EphemeralCardInput;
     readonly customerDelivery: CustomerDeliveryInfo;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 export function CreditCardDeliveryModal({
@@ -48,6 +51,9 @@ export function CreditCardDeliveryModal({
   acceptancePermalink,
   personalDataAuthPermalink,
   requiresCardReentry = false,
+  isSubmitting = false,
+  submitError = null,
+  onDeliveryBlur,
   onClose,
   onSubmit,
 }: CreditCardDeliveryModalProps) {
@@ -66,19 +72,23 @@ export function CreditCardDeliveryModal({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isSubmitting) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, isSubmitting]);
 
   const updateDeliveryField = <K extends keyof CustomerDeliveryInfo>(key: K, value: string) => {
     setDelivery((prev) => ({ ...prev, [key]: value }));
     if (deliveryErrors[key]) {
       setDeliveryErrors((prev) => ({ ...prev, [key]: undefined }));
     }
+  };
+
+  const handleDeliveryBlur = () => {
+    onDeliveryBlur?.(delivery);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -145,7 +155,7 @@ export function CreditCardDeliveryModal({
       cardLastFour: digits.slice(-4),
     };
 
-    onSubmit({ card: ephemeralCard, customerDelivery: trimmedDelivery });
+    void onSubmit({ card: ephemeralCard, customerDelivery: trimmedDelivery });
   };
 
   return (
@@ -167,7 +177,12 @@ export function CreditCardDeliveryModal({
           </div>
           <div className="checkout-modal__header-actions">
             <PriceTag amountInCents={product.priceInCents * quantity} size="sm" />
-            <Button variant="ghost" onClick={onClose} aria-label="Close payment modal">
+            <Button
+              variant="ghost"
+              onClick={onClose}
+              disabled={isSubmitting}
+              aria-label="Close payment modal"
+            >
               ✕
             </Button>
           </div>
@@ -182,6 +197,12 @@ export function CreditCardDeliveryModal({
                   Your delivery information was restored. For your security, please re-enter your
                   credit card details.
                 </p>
+              </div>
+            )}
+
+            {submitError && (
+              <div className="checkout-modal__error-banner" role="alert">
+                <p className="checkout-modal__error-banner-text">{submitError}</p>
               </div>
             )}
 
@@ -298,7 +319,7 @@ export function CreditCardDeliveryModal({
               </div>
             </fieldset>
 
-            <fieldset className="checkout-modal__section">
+            <fieldset className="checkout-modal__section" onBlur={handleDeliveryBlur}>
               <legend className="checkout-modal__legend">Customer &amp; shipping details</legend>
 
               <FormField
@@ -479,10 +500,10 @@ export function CreditCardDeliveryModal({
           </div>
 
           <footer className="checkout-modal__footer">
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" loading={isSubmitting}>
               Continue to summary
             </Button>
           </footer>

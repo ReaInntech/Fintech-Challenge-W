@@ -1,5 +1,6 @@
 import { initialCheckoutState } from '../features/checkout/checkout.slice';
 import { CheckoutState } from '../features/checkout/checkout.types';
+import { clearCardToken, saveCardToken } from './card-token-storage';
 import {
   CHECKOUT_STORAGE_KEY,
   clearCheckoutState,
@@ -10,6 +11,26 @@ import {
 describe('Safe localStorage persistence', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('restores PAYMENT_SUMMARY without requiring card reentry when a valid opaque cardToken exists in sessionStorage', () => {
+    saveCardToken('tok_live_session_1');
+    saveCheckoutState({
+      ...initialCheckoutState,
+      step: 'PAYMENT_SUMMARY',
+      selectedProductId: 'prod-1',
+      quantity: 1,
+      cardSummary: { cardBrand: 'VISA', cardLastFour: '4242', installments: 1 },
+    });
+
+    const restored = loadCheckoutState();
+    expect(restored.step).toBe('PAYMENT_SUMMARY');
+    expect(restored.requiresCardReentry).toBe(false);
+
+    clearCardToken();
+    const restoredWithoutToken = loadCheckoutState();
+    expect(restoredWithoutToken.requiresCardReentry).toBe(true);
   });
 
   it('persists only non-sensitive checkout fields and flags card reentry on PAYMENT_SUMMARY refresh', () => {

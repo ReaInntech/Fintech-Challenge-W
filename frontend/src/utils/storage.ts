@@ -5,6 +5,7 @@ import {
   NonSensitiveCardSummary,
 } from '../features/checkout/checkout.types';
 import { EMPTY_CUSTOMER_DELIVERY, initialCheckoutState } from '../features/checkout/checkout.slice';
+import { clearCardToken, loadValidCardToken } from './card-token-storage';
 
 export const CHECKOUT_STORAGE_KEY = 'checkout_app_state_v1';
 
@@ -117,9 +118,10 @@ export function loadCheckoutState(storage: Storage | undefined = getSafeStorage(
           }
         : null;
 
-    // Because raw PAN/CVC are never persisted, refreshing on PAYMENT_SUMMARY
-    // safely flags that the customer must re-enter card credentials before paying.
-    const requiresCardReentry = parsed.step === 'PAYMENT_SUMMARY';
+    // Under ADR-028, only an opaque gateway cardToken (never PAN/CVC) is held in
+    // tab-scoped sessionStorage. Require card re-entry on PAYMENT_SUMMARY refresh ONLY
+    // when no valid unexpired cardToken exists in sessionStorage.
+    const requiresCardReentry = parsed.step === 'PAYMENT_SUMMARY' && !loadValidCardToken();
 
     // If refreshed on PROCESSING/FINAL_STATUS without an active transaction ID,
     // return cleanly to the product catalog.
@@ -158,6 +160,7 @@ export function loadCheckoutState(storage: Storage | undefined = getSafeStorage(
 }
 
 export function clearCheckoutState(storage: Storage | undefined = getSafeStorage()): void {
+  clearCardToken();
   if (!storage) {
     return;
   }
