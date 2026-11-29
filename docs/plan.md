@@ -422,10 +422,10 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 - **Branch:** `feat/frontend-resilient-tokenization`
 - **Spec:** `docs/specs/m5.5-resilient-tokenization.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M5.5.0` — `docs(sdd): add M5.5 resilient checkout tokenization spec, plan update, and ADR-028`
-  - [ ] `M5.5.1` — `feat(frontend): add TTL-guarded sessionStorage card token helper and incremental Step 2 delivery persistence`
-  - [ ] `M5.5.2` — `feat(frontend): tokenize card on Step 2 submit for refresh-resilient Step 3 payment and error retry`
-  - [ ] `M5.5.3` — `test(frontend): update and expand unit & integration tests for refresh-resilient Step 2/3 recovery`
+  - [x] `M5.5.0` — `docs(sdd): add M5.5 resilient checkout tokenization spec, plan update, and ADR-028`
+  - [x] `M5.5.1` — `feat(frontend): add TTL-guarded sessionStorage card token helper and incremental Step 2 delivery persistence`
+  - [x] `M5.5.2` — `feat(frontend): tokenize card on Step 2 submit for refresh-resilient Step 3 payment and error retry`
+  - [x] `M5.5.3` — `test(frontend): update and expand unit & integration tests for refresh-resilient Step 2/3 recovery`
 - **Verification Gate:** Refreshing on Step 2 preserves delivery fields; refreshing on Step 3 preserves full state including active opaque `cardToken` in `sessionStorage` so "Pay now" remains immediately clickable without re-entering PAN/CVC; transient pre-payment errors retain the token for one-click retry while expired/consumed tokens safely prompt card re-entry; zero PAN/CVC persisted anywhere; Jest coverage remains `> 90%` and CI `4/4` green.
 
 ### M6 — Frontend Jest Unit Test Suite (>80% Coverage)

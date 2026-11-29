@@ -4,7 +4,8 @@ import { createAppStore } from '../../app/store';
 import { initialCheckoutState } from '../../features/checkout/checkout.slice';
 import { CheckoutState } from '../../features/checkout/checkout.types';
 import { ProductItem } from '../../features/products/products.types';
-import { CHECKOUT_STORAGE_KEY } from '../../utils/storage';
+import { CARD_TOKEN_STORAGE_KEY, saveCardToken } from '../../utils/card-token-storage';
+import { CHECKOUT_STORAGE_KEY, saveCheckoutState } from '../../utils/storage';
 import { StorefrontPage, StorefrontPageDeps } from './StorefrontPage';
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111';
@@ -117,9 +118,10 @@ function fillValidModalForm() {
 describe('StorefrontPage 5-step checkout flow', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
-  it('executes the complete 5-step APPROVED flow without ever storing PAN or CVC in Redux or localStorage', async () => {
+  it('executes the complete 5-step APPROVED flow tokenizing on Step 2 without ever storing PAN or CVC', async () => {
     const fetchProductsMock = jest
       .fn()
       .mockResolvedValueOnce({
@@ -144,22 +146,29 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
     expect(screen.getByText('5 units available')).toBeInTheDocument();
 
-    // Open Step 2 Modal
+    // Open Step 2 Modal and verify incremental delivery persistence on blur
     fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    // Complete Step 2 -> Step 3 Backdrop
     fillValidModalForm();
+    fireEvent.blur(screen.getByLabelText(/email/i));
+    expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY) ?? '').toContain('laura@example.com');
+
+    // Step 2 submit tokenizes directly and moves to Step 3 Backdrop
     fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
 
-    expect(screen.getByText(/payment summary/i)).toBeInTheDocument();
+    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
+    expect(deps.tokenizeCardDirect).toHaveBeenCalledTimes(1);
 
-    // Verify zero raw PAN/CVC in Redux state or localStorage
+    // Verify zero raw PAN/CVC in Redux state, localStorage, or sessionStorage
     const serializedRedux = JSON.stringify(store.getState());
-    const serializedStorage = window.localStorage.getItem(CHECKOUT_STORAGE_KEY) ?? '';
+    const serializedLocal = window.localStorage.getItem(CHECKOUT_STORAGE_KEY) ?? '';
+    const serializedSession = window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY) ?? '';
     expect(serializedRedux).not.toContain('4242424242424242');
-    expect(serializedStorage).not.toContain('4242424242424242');
-    expect(serializedStorage).not.toContain('"cvc"');
+    expect(serializedLocal).not.toContain('4242424242424242');
+    expect(serializedLocal).not.toContain('"cvc"');
+    expect(serializedSession).not.toContain('4242424242424242');
+    expect(serializedSession).toContain('tok_sandbox_123');
 
     // Step 3 -> Step 4 Pay
     fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
@@ -167,7 +176,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
     expect(screen.getByText('ORD-2026-100')).toBeInTheDocument();
     expect(screen.getByText('TRK-BOG-100')).toBeInTheDocument();
-    expect(deps.tokenizeCardDirect).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
     expect(deps.createCheckoutTransaction).toHaveBeenCalledTimes(1);
     expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
       'tx-100',
@@ -183,6 +192,102 @@ describe('StorefrontPage 5-step checkout flow', () => {
     // Step 5: Return to store with updated live stock (4 units)
     fireEvent.click(screen.getByRole('button', { name: /back to store/i }));
     expect(await screen.findByText('4 units available')).toBeInTheDocument();
+  });
+
+  it('recovers Step 3 after browser refresh with one-click Pay when valid cardToken is in sessionStorage', async () => {
+    saveCardToken('tok_resumed_after_f5');
+    saveCheckoutState({
+      ...initialCheckoutState,
+      step: 'PAYMENT_SUMMARY',
+      selectedProductId: PRODUCT_ID,
+      quantity: 1,
+      cardSummary: { cardBrand: 'VISA', cardLastFour: '4242', installments: 3 },
+      customerDelivery: {
+        fullName: 'Laura Gomez',
+        email: 'laura@example.com',
+        phone: '+573001234567',
+        address: 'Calle 100 # 15-20',
+        city: 'Bogota',
+        region: 'Cundinamarca',
+        postalCode: '110111',
+      },
+    });
+
+    const deps = createMockDeps();
+    // Simulate a fresh page reload loading persisted state from localStorage + sessionStorage
+    const store = createAppStore();
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={deps} />
+      </Provider>,
+    );
+
+    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
+    expect(screen.queryByText(/card re-entry required/i)).not.toBeInTheDocument();
+    const payButton = screen.getByRole('button', { name: /pay now/i });
+    expect(payButton).toBeEnabled();
+
+    fireEvent.click(payButton);
+
+    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
+      'tx-100',
+      expect.objectContaining({
+        cardToken: 'tok_resumed_after_f5',
+        installments: 3,
+      }),
+    );
+  });
+
+  it('retains opaque cardToken on transient pre-payment failure so user can retry Pay without re-entering card', async () => {
+    const createTxMock = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Temporary backend timeout'))
+      .mockResolvedValue({
+        id: 'tx-retry',
+        reference: 'ORD-RETRY-1',
+        productId: PRODUCT_ID,
+        customerId: 'cust-1',
+        quantity: 1,
+        productAmountInCents: 38900000,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 1200000,
+        totalAmountInCents: 40400000,
+        currency: 'COP' as const,
+        status: 'PENDING' as const,
+        gatewayTransactionId: null,
+        gatewayStatusMessage: null,
+        cardBrand: null,
+        cardLastFour: null,
+        installments: 1,
+      });
+
+    const deps = createMockDeps({ createCheckoutTransaction: createTxMock });
+    const store = createAppStore(initialCheckoutState);
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={deps} />
+      </Provider>,
+    );
+
+    expect(await screen.findByText('Apex Mechanical Keyboard')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
+    fillValidModalForm();
+    fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+
+    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+
+    expect(await screen.findByText('Temporary backend timeout')).toBeInTheDocument();
+    // Token is preserved -> Pay now stays enabled for immediate retry
+    const retryPayButton = screen.getByRole('button', { name: /pay now/i });
+    expect(retryPayButton).toBeEnabled();
+
+    fireEvent.click(retryPayButton);
+    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    expect(createTxMock).toHaveBeenCalledTimes(2);
   });
 
   it('recovers from browser refresh during PROCESSING by polling GET /api/transactions/:id', async () => {
@@ -264,7 +369,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(fetchStatusMock).toHaveBeenCalledTimes(2);
   });
 
-  it('scrubs ephemeral card and shows error + re-entry prompt when card tokenization fails', async () => {
+  it('shows inline error inside Step 2 modal and stores no token when card tokenization fails', async () => {
     const deps = createMockDeps({
       tokenizeCardDirect: jest.fn().mockRejectedValue(new Error('Card declined by tokenizer')),
     });
@@ -280,13 +385,12 @@ describe('StorefrontPage 5-step checkout flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
     fillValidModalForm();
     fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Card declined by tokenizer')).toBeInTheDocument();
     });
-    expect(screen.getByText(/card re-entry required/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pay now/i })).toBeDisabled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
   it('stops polling after MAX_RECOVERY_POLLS (6) and exits PROCESSING cleanly when transaction stays PENDING', async () => {
@@ -414,7 +518,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
     fireEvent.change(screen.getByLabelText(/cvc/i), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /pay now/i }));
 
     expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
     expect(fetchConfigMock).toHaveBeenCalledTimes(2);
@@ -470,7 +574,7 @@ describe('StorefrontPage 5-step checkout flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
     fillValidModalForm();
     fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
-    fireEvent.click(screen.getByRole('button', { name: /pay now/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /pay now/i }));
 
     expect(await screen.findByText(/payment declined/i)).toBeInTheDocument();
     expect(screen.getByText('Insufficient funds')).toBeInTheDocument();
@@ -525,7 +629,9 @@ describe('StorefrontPage 5-step checkout flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /pay with credit card/i }));
     fillValidModalForm();
     fireEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+    expect(await screen.findByText(/payment summary/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
     expect(store.getState().checkout.step).toBe('PRODUCT_CATALOG');
+    expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
   });
 });
