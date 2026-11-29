@@ -290,6 +290,49 @@ describe('StorefrontPage 5-step checkout flow', () => {
     expect(createTxMock).toHaveBeenCalledTimes(2);
   });
 
+  it('prevents duplicate concurrent Pay submissions and reuses existing PENDING activeTransactionId', async () => {
+    saveCardToken('tok_concurrent_guard_1');
+    const deps = createMockDeps();
+    const store = createAppStore({
+      ...initialCheckoutState,
+      step: 'PAYMENT_SUMMARY',
+      selectedProductId: PRODUCT_ID,
+      quantity: 1,
+      activeTransactionId: 'tx-existing-pending',
+      activeTransactionReference: 'ORD-EXIST-1',
+      cardSummary: { cardBrand: 'VISA', cardLastFour: '4242', installments: 1 },
+      customerDelivery: {
+        fullName: 'Laura Gomez',
+        email: 'laura@example.com',
+        phone: '+573001234567',
+        address: 'Calle 100 # 15-20',
+        city: 'Bogota',
+        region: 'Cundinamarca',
+        postalCode: '110111',
+      },
+    });
+
+    render(
+      <Provider store={store}>
+        <StorefrontPage deps={deps} />
+      </Provider>,
+    );
+
+    const payButton = await screen.findByRole('button', { name: /pay now/i });
+    // Fire two rapid synchronous clicks before React re-renders
+    fireEvent.click(payButton);
+    fireEvent.click(payButton);
+
+    expect(await screen.findByText(/payment approved/i)).toBeInTheDocument();
+    // Existing PENDING transaction was reused and payment executed exactly once
+    expect(deps.createCheckoutTransaction).not.toHaveBeenCalled();
+    expect(deps.executeCheckoutPayment).toHaveBeenCalledTimes(1);
+    expect(deps.executeCheckoutPayment).toHaveBeenCalledWith(
+      'tx-existing-pending',
+      expect.objectContaining({ cardToken: 'tok_concurrent_guard_1' }),
+    );
+  });
+
   it('recovers from browser refresh during PROCESSING by polling GET /api/transactions/:id', async () => {
     const fetchStatusMock = jest
       .fn()

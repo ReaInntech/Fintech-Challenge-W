@@ -85,6 +85,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   const [modalError, setModalError] = useState<string | null>(null);
   const [checkoutConfig, setCheckoutConfig] = useState<CheckoutConfigResponse | null>(null);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+  const isPaymentInFlightRef = useRef(false);
 
   const purgeCardToken = useCallback(() => {
     clearCardToken();
@@ -256,6 +257,10 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
   };
 
   const handleConfirmPay = async () => {
+    if (isPaymentInFlightRef.current) {
+      return;
+    }
+
     const cardToken = loadValidCardToken();
     if (!selectedProduct || !checkout.cardSummary || !cardToken) {
       purgeCardToken();
@@ -266,6 +271,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
     }
 
     const { cardBrand, cardLastFour, installments } = checkout.cardSummary;
+    isPaymentInFlightRef.current = true;
     setIsSubmittingPayment(true);
     dispatch(startPaymentProcessing());
 
@@ -273,34 +279,40 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
       const config = checkoutConfig ?? (await depsRef.current.fetchCheckoutConfig());
       setCheckoutConfig(config);
 
-      const createdTransaction = await depsRef.current.createCheckoutTransaction({
-        productId: selectedProduct.id,
-        quantity: checkout.quantity,
-        customer: {
-          fullName: checkout.customerDelivery.fullName,
-          email: checkout.customerDelivery.email,
-          phone: checkout.customerDelivery.phone,
-        },
-        shippingAddress: {
-          address: checkout.customerDelivery.address,
-          city: checkout.customerDelivery.city,
-          region: checkout.customerDelivery.region,
-          postalCode: checkout.customerDelivery.postalCode,
-        },
-      });
+      // Reuse existing PENDING activeTransactionId if retrying the same checkout,
+      // preventing duplicate PENDING transactions in PostgreSQL.
+      let transactionId = checkout.transactionResult ? null : checkout.activeTransactionId;
+      if (!transactionId) {
+        const createdTransaction = await depsRef.current.createCheckoutTransaction({
+          productId: selectedProduct.id,
+          quantity: checkout.quantity,
+          customer: {
+            fullName: checkout.customerDelivery.fullName,
+            email: checkout.customerDelivery.email,
+            phone: checkout.customerDelivery.phone,
+          },
+          shippingAddress: {
+            address: checkout.customerDelivery.address,
+            city: checkout.customerDelivery.city,
+            region: checkout.customerDelivery.region,
+            postalCode: checkout.customerDelivery.postalCode,
+          },
+        });
 
-      dispatch(
-        setActiveTransaction({
-          transactionId: createdTransaction.id,
-          reference: createdTransaction.reference,
-        }),
-      );
+        transactionId = createdTransaction.id;
+        dispatch(
+          setActiveTransaction({
+            transactionId: createdTransaction.id,
+            reference: createdTransaction.reference,
+          }),
+        );
+      }
 
       // Token is preserved across transient pre-payment errors above, and purged
       // immediately once submitted to the gateway's single-use payment endpoint.
       let outcome;
       try {
-        outcome = await depsRef.current.executeCheckoutPayment(createdTransaction.id, {
+        outcome = await depsRef.current.executeCheckoutPayment(transactionId, {
           cardToken,
           acceptanceToken: config.acceptanceToken,
           acceptPersonalAuthToken: config.personalDataAuthToken ?? undefined,
@@ -327,6 +339,7 @@ export function StorefrontPage({ deps: customDeps }: StorefrontPageProps) {
         error instanceof Error ? error.message : 'Payment could not be processed. Try again.';
       dispatch(setCheckoutError(message));
     } finally {
+      isPaymentInFlightRef.current = false;
       setIsSubmittingPayment(false);
     }
   };

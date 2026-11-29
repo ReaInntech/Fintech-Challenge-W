@@ -1,10 +1,15 @@
 export const CARD_TOKEN_STORAGE_KEY = 'checkout_card_token_v1';
 export const DEFAULT_CARD_TOKEN_TTL_MS = 15 * 60 * 1000;
+const CARD_TOKEN_FORMAT_REGEX = /^tok_[A-Za-z0-9_-]{6,256}$/;
 
 interface PersistedCardTokenPayload {
   readonly version: 1;
   readonly cardToken: string;
   readonly expiresAt: number;
+}
+
+export function isValidCardTokenFormat(value: unknown): value is string {
+  return typeof value === 'string' && CARD_TOKEN_FORMAT_REGEX.test(value.trim());
 }
 
 /**
@@ -18,10 +23,11 @@ export function saveCardToken(
   ttlMs: number = DEFAULT_CARD_TOKEN_TTL_MS,
   storage: Storage | undefined = getSafeSessionStorage(),
 ): void {
-  const trimmed = cardToken.trim();
-  if (!storage || !trimmed) {
+  if (!storage || !isValidCardTokenFormat(cardToken)) {
     return;
   }
+
+  const trimmed = cardToken.trim();
 
   const payload: PersistedCardTokenPayload = {
     version: 1,
@@ -53,8 +59,7 @@ export function loadValidCardToken(
     const parsed = JSON.parse(raw) as Partial<PersistedCardTokenPayload>;
     if (
       parsed.version !== 1 ||
-      typeof parsed.cardToken !== 'string' ||
-      !parsed.cardToken.trim() ||
+      !isValidCardTokenFormat(parsed.cardToken) ||
       typeof parsed.expiresAt !== 'number' ||
       !Number.isFinite(parsed.expiresAt) ||
       nowMs >= parsed.expiresAt

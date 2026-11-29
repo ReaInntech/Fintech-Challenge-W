@@ -27,9 +27,20 @@ describe('sessionStorage opaque card token helper (ADR-028)', () => {
 
     window.sessionStorage.setItem(
       CARD_TOKEN_STORAGE_KEY,
-      JSON.stringify({ version: 2, cardToken: 'tok_x', expiresAt: Date.now() + 10_000 }),
+      JSON.stringify({ version: 2, cardToken: 'tok_valid_1', expiresAt: Date.now() + 10_000 }),
     );
     expect(loadValidCardToken()).toBeNull();
+
+    // Rejects non-tok_ values (including accidental raw card numbers) on both save and load
+    saveCardToken('4242424242424242');
+    expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
+
+    window.sessionStorage.setItem(
+      CARD_TOKEN_STORAGE_KEY,
+      JSON.stringify({ version: 1, cardToken: '4242424242424242', expiresAt: Date.now() + 10_000 }),
+    );
+    expect(loadValidCardToken()).toBeNull();
+    expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
   it('ignores blank tokens, missing storage, and storage exceptions safely', () => {
@@ -37,7 +48,7 @@ describe('sessionStorage opaque card token helper (ADR-028)', () => {
     expect(window.sessionStorage.getItem(CARD_TOKEN_STORAGE_KEY)).toBeNull();
 
     const noStorage = null as unknown as Storage;
-    expect(() => saveCardToken('tok_1', 1000, 5000, noStorage)).not.toThrow();
+    expect(() => saveCardToken('tok_valid_1', 1000, 5000, noStorage)).not.toThrow();
     expect(loadValidCardToken(1000, noStorage)).toBeNull();
     expect(() => clearCardToken(noStorage)).not.toThrow();
 
@@ -53,7 +64,7 @@ describe('sessionStorage opaque card token helper (ADR-028)', () => {
       },
     } as unknown as Storage;
 
-    expect(() => saveCardToken('tok_1', 1000, 5000, brokenStorage)).not.toThrow();
+    expect(() => saveCardToken('tok_valid_1', 1000, 5000, brokenStorage)).not.toThrow();
     expect(loadValidCardToken(1000, brokenStorage)).toBeNull();
     expect(() => clearCardToken(brokenStorage)).not.toThrow();
   });
