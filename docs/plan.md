@@ -218,42 +218,64 @@ erDiagram
 | `GET` | `/api/deliveries/:id` | Get delivery record by ID | `200`, `404` |
 | `POST` | `/api/webhooks/payment` | Receive async Payment Gateway event notifications, verify SHA-256 checksum with `PAYMENT_GATEWAY_EVENTS_SECRET`, idempotently settle transaction + stock + delivery | `200`, `400`, `401` |
 
-### Payment Gateway Settlement Sequence
+### Payment Gateway Settlement Sequence (Resilient M5.5 / ADR-028 Flow)
 
 ```mermaid
 sequenceDiagram
     actor User
     participant FE as Frontend SPA (React + Redux)
-    participant GW as Payment Gateway (Sandbox)
+    participant ST as Browser Storage (localStorage + sessionStorage)
+    participant GW as Payment Gateway (Sandbox API v1)
     participant BE as Backend API (NestJS + Prisma)
 
+    Note over FE,BE: Step 1 — Catalog & Merchant Legal Acceptance
     FE->>BE: GET /api/products & GET /api/transactions/config
-    BE->>GW: GET /merchants/:publicKey (acceptance token)
-    BE-->>FE: Products + fees + acceptanceToken & termsUrl
+    BE->>GW: GET /v1/merchants/{publicKey}
+    GW-->>BE: presigned_acceptance + presigned_personal_data_auth
+    BE-->>FE: Products + COP fees + acceptanceToken & terms permalinks
 
-    User->>FE: Fill Card + Delivery Modal & Review Summary Backdrop
-    User->>FE: Click "Pay"
-    FE->>GW: POST /tokens/cards (Public Key, card data)
-    GW-->>FE: cardToken (tok_...)
+    Note over User,GW: Step 2 — Card & Delivery Modal (Early Tokenization)
+    User->>FE: Fill Card + Delivery Modal & Accept Terms
+    FE->>ST: localStorage: save customerDelivery incrementally on blur (zero PAN/CVC)
+    User->>FE: Click "Continue to summary"
+    FE->>GW: POST /v1/tokens/cards (Public Key + PAN/CVC/Expiry)
+    GW-->>FE: Opaque cardToken ("tok_..."), brand, last_four
+    FE->>FE: Scrub raw PAN/CVC immediately inside Step 2
+    FE->>ST: sessionStorage: save opaque cardToken (15m TTL) + localStorage: step=PAYMENT_SUMMARY
 
-    FE->>BE: POST /api/transactions (productId, qty, customer, delivery)
-    BE-->>FE: 201 Created (transactionId, reference, PENDING, authoritative totals)
+    Note over User,ST: Step 3 — Material Backdrop Summary (F5 Refresh Resilient)
+    FE-->>User: Show COP breakdown (Product + Base Fee + Delivery Fee = Total)
+    Note right of ST: On F5 reload, localStorage restores summary & sessionStorage restores valid cardToken
+
+    Note over User,BE: Step 4 — Authoritative Transaction, SHA-256 Signature & Atomic Settlement
+    User->>FE: Click "Pay now"
+    FE->>BE: POST /api/transactions (productId, qty, customer, shippingAddress)
+    Note right of ST: Transient pre-payment errors retain cardToken in sessionStorage for 1-click retry
+    BE-->>FE: 201 Created (transactionId, reference, PENDING, authoritative COP totals)
 
     FE->>BE: POST /api/transactions/:id/pay (cardToken, acceptanceToken, installments, cardMeta)
+    FE->>ST: Purge single-use cardToken from sessionStorage in finally
     BE->>BE: Compute SHA-256(reference + totalCents + "COP" + integritySecret)
-    BE->>GW: POST /transactions (Private Key + cardToken + signature)
+    BE->>GW: POST /v1/transactions (Private Key + cardToken + signature + installments)
     GW-->>BE: gatewayTransactionId (PENDING/APPROVED/DECLINED)
     loop Bounded Poll (max ~10s while PENDING)
-        BE->>GW: GET /transactions/:gatewayTransactionId
-        GW-->>BE: Final Status (APPROVED / DECLINED / ERROR)
+        BE->>GW: GET /v1/transactions/{gatewayTransactionId} (Private Key)
+        GW-->>BE: Final Status (APPROVED / DECLINED / ERROR / VOIDED)
     end
     alt APPROVED
         BE->>BE: Prisma $transaction: update Transaction + atomic stock decrement + create Delivery
-    else DECLINED / ERROR
-        BE->>BE: Update Transaction status + gatewayStatusMessage
+    else DECLINED / ERROR / VOIDED
+        BE->>BE: Update Transaction status + gatewayStatusMessage (stock untouched)
     end
     BE-->>FE: 200 OK (final transaction + delivery if approved)
-    FE->>User: Show Final Status -> Return to Product Page (fresh stock)
+
+    Note over GW,BE: Async Backup Channel — Verified Webhook
+    GW--)BE: POST /api/webhooks/payment (event + X-Event-Checksum)
+    BE->>BE: Verify SHA-256(properties + timestamp + eventsSecret) via timingSafeEqual & settle idempotently
+    BE--)GW: 200 OK
+
+    Note over User,FE: Step 5 — Final Status & Return to Catalog
+    FE->>User: Show Final Status -> Click "Back to store" -> Refresh live stock
 ```
 
 ### Pricing & Fee Rules (Server-Authoritative)
