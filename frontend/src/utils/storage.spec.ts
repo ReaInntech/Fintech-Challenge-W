@@ -95,12 +95,76 @@ describe('Safe localStorage persistence', () => {
       },
     } as unknown as Storage;
 
-    expect(() => saveCheckoutState(initialCheckoutState, brokenStorage)).not.toThrow();
+    expect(() =>
+      saveCheckoutState({ ...initialCheckoutState, step: 'PAYMENT_MODAL' }, brokenStorage),
+    ).not.toThrow();
     expect(loadCheckoutState(brokenStorage)).toEqual(initialCheckoutState);
     expect(() => clearCheckoutState(brokenStorage)).not.toThrow();
 
+    // Null/unavailable storage guards
+    const noStorage = null as unknown as Storage;
+    expect(() => saveCheckoutState(initialCheckoutState, noStorage)).not.toThrow();
+    expect(loadCheckoutState(noStorage)).toEqual(initialCheckoutState);
+    expect(() => clearCheckoutState(noStorage)).not.toThrow();
+
     clearCheckoutState();
     expect(window.localStorage.getItem(CHECKOUT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('sanitizes malformed fields, invalid card summaries, and recovers FINAL_STATUS with activeTransactionId', () => {
+    window.localStorage.setItem(
+      CHECKOUT_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        step: 'FINAL_STATUS',
+        selectedProductId: 123,
+        quantity: 0,
+        customerDelivery: {
+          fullName: 'Laura Gomez',
+          email: 999,
+        },
+        cardSummary: {
+          cardBrand: 'AMEX',
+          cardLastFour: '12',
+          installments: 0,
+        },
+        activeTransactionId: 'tx-99',
+        activeTransactionReference: 'ORD-99',
+      }),
+    );
+
+    const restored = loadCheckoutState();
+    expect(restored.step).toBe('FINAL_STATUS');
+    expect(restored.selectedProductId).toBeNull();
+    expect(restored.quantity).toBe(1);
+    expect(restored.customerDelivery.fullName).toBe('Laura Gomez');
+    expect(restored.customerDelivery.email).toBe('');
+    expect(restored.cardSummary).toBeNull();
+    expect(restored.activeTransactionId).toBe('tx-99');
+    expect(restored.activeTransactionReference).toBe('ORD-99');
+    expect(restored.requiresCardReentry).toBe(false);
+  });
+
+  it('handles blocked window.localStorage getter gracefully', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+
+    try {
+      expect(loadCheckoutState()).toEqual(initialCheckoutState);
+      expect(() =>
+        saveCheckoutState({ ...initialCheckoutState, step: 'PAYMENT_MODAL' }),
+      ).not.toThrow();
+      expect(() => clearCheckoutState()).not.toThrow();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'localStorage', originalDescriptor);
+      }
+    }
   });
 
   it('clears persisted PII from localStorage when returning to PRODUCT_CATALOG', () => {

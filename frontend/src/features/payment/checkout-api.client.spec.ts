@@ -151,5 +151,31 @@ describe('checkout-api.client', () => {
     await expect(fetchProductsCatalog({ fetchImpl: networkErrFetch })).rejects.toBeInstanceOf(
       ApiError,
     );
+
+    const emptyJsonErr = jest.fn().mockResolvedValue(makeJsonResponse({}, 400));
+    await expect(fetchProductsCatalog({ fetchImpl: emptyJsonErr })).rejects.toThrow(
+      'Request failed with status 400',
+    );
+  });
+
+  it('uses global fetch and runtime config defaults when options are omitted', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue(
+      makeJsonResponse({
+        items: [],
+        fees: { baseFeeInCents: 300000, deliveryFeeInCents: 1200000, currency: 'COP' },
+      }),
+    ) as unknown as typeof fetch;
+
+    try {
+      const result = await fetchProductsCatalog();
+      expect(result.items).toEqual([]);
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/products',
+        expect.objectContaining({ method: 'GET' }),
+      );
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });

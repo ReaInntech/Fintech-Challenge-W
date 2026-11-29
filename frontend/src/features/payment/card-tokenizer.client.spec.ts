@@ -112,5 +112,32 @@ describe('card-tokenizer.client', () => {
     await expect(tokenizeCardDirect(SAMPLE_CARD, { fetchImpl: netErr })).rejects.toBeInstanceOf(
       ApiError,
     );
+
+    const blankMessagesErr = jest
+      .fn()
+      .mockResolvedValue(makeJsonResponse({ error: { messages: { number: ['   '] } } }, 422));
+    await expect(tokenizeCardDirect(SAMPLE_CARD, { fetchImpl: blankMessagesErr })).rejects.toThrow(
+      'Card tokenization failed with status 422',
+    );
+  });
+
+  it('falls back to card brand when gateway omits brand and uses global fetch by default', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        makeJsonResponse({ data: { id: 'tok_default_1' } }, 201),
+      ) as unknown as typeof fetch;
+
+    try {
+      const result = await tokenizeCardDirect(SAMPLE_CARD);
+      expect(result).toEqual({
+        cardToken: 'tok_default_1',
+        brand: 'VISA',
+        lastFour: '4242',
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });
