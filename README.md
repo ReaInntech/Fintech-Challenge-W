@@ -312,3 +312,37 @@ cp infra/.env.example infra/.env   # completar variables
 - [`docs/specs/`](docs/specs/) — Especificaciones detalladas por hito (metodología SDD).
 - [`docs/security-audit-report.md`](docs/security-audit-report.md) — Reporte de auditoría de seguridad, confidencialidad y cobertura.
 - [`docs/e2e-verification-report.md`](docs/e2e-verification-report.md) — Evidencia de pruebas E2E en vivo contra AWS y Sandbox.
+
+---
+
+## 10. Lista de Chequeo de Criterios de Evaluación
+
+| Criterio | Estado | Cómo se cumple en esta implementación |
+| :--- | :---: | :--- |
+| **README completado correctamente** | `[x]` | Documentación completa en español con arquitectura, flujo de 5 pasos, diagrama ER en Mermaid, URL pública de Swagger, enlace a colección Postman, tablas de cobertura Jest (`>80%`), controles OWASP, despliegue en AWS y guía local/cloud (sin menciones de marca externa ni credenciales). |
+| **Imágenes rápidas y sin desbordamientos UI/UX** | `[x]` | 5 ilustraciones SVG locales ultraligeras (`454 B` – `1.5 KB`) con `loading="lazy"`, contenedores acotados (`height: 11rem; object-fit: contain; overflow: hidden`) y miniaturas `52×52` con `flex-shrink: 0` en el Backdrop, evitando CLS y desbordamientos en móvil y escritorio. |
+| **Funcionalidad completa del flujo de pago con tarjeta (5 pasos)** | `[x]` | Catálogo con stock en vivo → Modal de tarjeta y envío (validaciones en tiempo real Luhn/`MM/AA`/CVC, detección Visa/MasterCard, UX Colombia `+57` fijo, 33 departamentos, país bloqueado, términos fijos sobre los botones) → Resumen Material Backdrop → Pago real en Sandbox con liquidación atómica de inventario + creación de `Delivery` → Retorno al catálogo con stock actualizado y resiliencia ante `F5` en todos los pasos (`ADR-028`). |
+| **API REST funcionando correctamente** | `[x]` | 12 endpoints REST en NestJS + Prisma/PostgreSQL con semántica HTTP correcta (`200/201/400/401/404/409/502`), totales autoritativos en centavos COP (`BigInt`), firma SHA-256, polling acotado + sincronización bajo demanda + webhook verificado con `timingSafeEqual`, prevención de sobreventa y cobros duplicados (`409`), Swagger público (`/api/docs`) y colección Postman. |
+| **Cobertura >80% con pruebas unitarias (Backend y Frontend)** | `[x]` | Pruebas escritas con **Jest** y validadas en CI: **Backend** `96.24%` Stmts / `82.89%` Branches / `98.86%` Funcs / `96.12%` Lines (77 tests); **Frontend** `98.38%` Stmts / `95.38%` Branches / `100.00%` Funcs / `98.35%` Lines (60 tests); más 4 pruebas de aserciones CDK en `infra/`. |
+| **App y API desplegados en la nube (AWS)** | `[~]` | Backend (`CheckoutBackendStack-prod`: Lambda + API Gateway HTTPS + Swagger) y Base de Datos (`CheckoutDatabaseStack-prod`: RDS PostgreSQL 16 TLS) activos y verificados en vivo en AWS `us-east-2`. `CheckoutFrontendStack-prod` (S3 privado + CloudFront OAC) está definido, sintetizado y probado con AWS CDK, pendiente únicamente de la aprobación de cuenta CloudFront por AWS Support para publicar su URL HTTPS con `./scripts/deploy-aws.sh`. |
+| **[Bonus] Alineación OWASP, HTTPS y cabeceras de seguridad** | `[x]` | HTTPS obligatorio, Helmet verificado en vivo (`HSTS preload`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP`), `ValidationPipe` estricto, `@nestjs/throttler`, Prisma parametrizado, RDS `rds.force_ssl=1`, tokenización directa desde el navegador (cero PAN/CVC en Redux/storage/Backend/BD) y escaneo de secretos en CI. |
+| **[Bonus] Diseño responsive y multi-navegador** | `[x]` | Enfoque **mobile-first** validado contra viewport **iPhone SE 2020 (`375×667`)** hasta escritorio, usando Flexbox/CSS Grid estándar, modal tipo bottom-sheet en móvil y centrado en escritorio, sin overflow horizontal. |
+| **[Bonus] Habilidades CSS** | `[x]` | Metodología **BEM** (`bloque__elemento--modificador`) por componente combinada con CSS custom properties y tokens Tailwind, patrón Material Backdrop (`PaymentSummaryBackdrop.css`), addon integrado `+57` y footer fijo con términos anclados. |
+| **[Bonus] Clean Code** | `[x]` | TypeScript estricto en los 3 workspaces, ESLint + Prettier verificados en CI, módulos pequeños de responsabilidad única, ADRs trazables, commits atómicos Conventional Commits y flujo de ramas `feat/*` con Pull Requests. |
+| **[Bonus] Arquitectura Hexagonal (Ports & Adapters)** | `[x]` | Separación estricta `domain/` → `application/` (puertos y casos de uso) → `infrastructure/` (controladores delgados y adaptadores Prisma/Pasarela), blindada automáticamente en CI mediante reglas ESLint `no-restricted-imports`. |
+| **[Bonus] Railway Oriented Programming (ROP)** | `[x]` | Pipeline explícito `Result<T, E>` (`ok`, `err`, `andThen`, `andThenAsync`, `map`) aplicado en entidades, repositorios, adaptadores y los 11 casos de uso, con mapeo centralizado de errores de dominio a códigos HTTP (`unwrapResultOrThrow`). |
+
+---
+
+## 11. Valor Agregado (Implementaciones Adicionales de Alto Valor)
+
+Además de los requisitos solicitados, se incorporaron prácticas e infraestructura orientadas a calidad, mantenibilidad y operación en producción:
+
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** pipeline automatizado de 4 jobs en paralelo en cada Pull Request (`Security & Secrets Hygiene`, `Backend Lint/Build/Coverage >80%`, `Frontend Lint/Build/Storybook/Coverage >80%` e `Infrastructure AWS CDK`), bloqueando regresiones de calidad, cobertura, límites hexagonales o filtración de secretos.
+- **Storybook 8 (`frontend/.storybook/`):** documentación interactiva de todos los átomos, moléculas y organismos con preset de viewport **iPhone SE (`375×667`)** para revisar estados visuales (stock normal/bajo/agotado, errores de formulario, Backdrop y panel de estado) de forma aislada y compilado en CI (`build-storybook`).
+- **Atomic Design (`atoms/`, `molecules/`, `organisms/`, `templates/`, `pages/`):** descomposición modular de la interfaz que facilita la reutilización de componentes, la consistencia visual con BEM y pruebas unitarias altamente enfocadas.
+- **Scripting operativo y automatización (`scripts/`):**
+  - [`scripts/dev-local.sh`](scripts/dev-local.sh) y [`scripts/stop-local.sh`](scripts/stop-local.sh): arranque del entorno local completo en un solo comando (Docker PostgreSQL + migraciones + seed + Backend + Frontend) con validación de puertos libres y limpieza recursiva de procesos hijos.
+  - [`scripts/prepare-lambda-bundle.sh`](scripts/prepare-lambda-bundle.sh): empaquetado optimizado de Lambda (poda de dependencias de compilación de `280 MB` a `118 MB`) con prueba real de carga del handler Node antes del despliegue.
+  - [`scripts/deploy-aws.sh`](scripts/deploy-aws.sh): despliegue automatizado de los 3 stacks CDK, sincronización de migraciones/seed en RDS y publicación del Frontend con invalidación de CloudFront.
+- **Pruebas E2E automatizadas para Backend y Pasarela Sandbox (`scripts/verify-e2e-sandbox.mjs`):** runner Node.js 22 ESM sin dependencias externas que verifica de punta a punta el Backend desplegado contra la pasarela Sandbox real (`APPROVED` + descuento atómico de stock + `Delivery`, `DECLINED` sin descuento de stock, guardia `409 Conflict` con token fresco, Swagger y cabeceras OWASP), protegido con `--confirm-live` para evitar modificaciones accidentales en entornos remotos.
