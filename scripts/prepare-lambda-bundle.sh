@@ -50,4 +50,19 @@ rm -rf \
 find "$STAGE_DIR/node_modules/.prisma" -type f \( -name "*darwin*" -o -name "*.dll.node" \) -delete 2>/dev/null || true
 find "$STAGE_DIR/node_modules" -type f \( -name "*.map" -o -name "*.d.ts" \) -delete 2>/dev/null || true
 
-echo "[lambda-bundle] Staging complete: $(du -sh "$STAGE_DIR" | awk '{print $1}')"
+# Verify pruned bundle stays under AWS Lambda's 250 MB unzipped limit and loads cleanly in Node.
+BUNDLE_MB="$(du -sm "$STAGE_DIR" | awk '{print $1}')"
+if [[ "$BUNDLE_MB" -ge 250 ]]; then
+  echo "Error: Unzipped Lambda bundle is ${BUNDLE_MB}MB (must be < 250MB)." >&2
+  exit 1
+fi
+
+echo "[lambda-bundle] Verifying Lambda entrypoint module loads without missing runtime dependencies..."
+node -e '
+  const mod = require(process.argv[1]);
+  if (typeof mod.handler !== "function") {
+    throw new Error("Expected dist/lambda.js to export a handler function");
+  }
+' "$STAGE_DIR/dist/lambda.js"
+
+echo "[lambda-bundle] Staging complete: $(du -sh "$STAGE_DIR" | awk '{print $1}') (runtime load verified)"

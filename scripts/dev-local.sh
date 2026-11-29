@@ -79,6 +79,14 @@ check_port_free() {
       echo "Free it with: kill -9 $existing_pids" >&2
       exit 1
     fi
+  elif command -v ss >/dev/null 2>&1; then
+    if ss -ltn "( sport = :$port )" 2>/dev/null | grep -q ":$port"; then
+      echo "Error: Port $port ($service_name) is already in use." >&2
+      echo "Inspect with: ss -ltnp '( sport = :$port )'" >&2
+      exit 1
+    fi
+  else
+    echo "[local-dev] Warning: Neither 'lsof' nor 'ss' is installed; skipping port $port ($service_name) availability check." >&2
   fi
 }
 
