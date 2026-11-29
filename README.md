@@ -40,6 +40,62 @@ El monorepo está organizado en cuatro bloques principales:
   - Descuento atómico condicional de stock (`stock >= quantity`) + actualización de `Transaction` + creación del registro de `Delivery` dentro de una única transacción `Prisma.$transaction`, previniendo sobreventa y cobros duplicados.
   - Canal de confirmación síncrono con polling acotado, sincronización bajo demanda (`GET /api/transactions/:id`) y webhook asíncrono verificado con `crypto.timingSafeEqual` (`POST /api/webhooks/payment`).
 
+#### Diagrama de Arquitectura Hexagonal (Ports & Adapters + ROP)
+
+```mermaid
+flowchart LR
+    subgraph EXT_IN["Clientes y Eventos Externos"]
+        SPA["Frontend SPA (React + Redux)"]
+        WH_SRC["Webhook Pasarela (POST /api/webhooks/payment)"]
+        SWAGGER["Swagger UI (/api/docs) y Postman"]
+    end
+
+    subgraph INFRA_IN["Adaptadores de Entrada (infrastructure/http)"]
+        GUARD["Helmet OWASP + ValidationPipe + Throttler"]
+        CTRL["Controladores REST Delgados (Products, Transactions, Customers, Deliveries, Webhooks, Health)"]
+        MAPPER["unwrapResultOrThrow (ROP Result a HTTP)"]
+    end
+
+    subgraph CORE["Nucleo Hexagonal (Aislado por ESLint no-restricted-imports)"]
+        subgraph APP["Capa de Aplicacion (application/)"]
+            UC["11 Casos de Uso ROP (CreateTransaction, ProcessPayment, HandlePaymentWebhook, Queries)"]
+            PORTS["Puertos de Salida (RepositoryPorts, SettlementPort, PaymentGatewayPort, CheckoutConfigPort)"]
+        end
+        subgraph DOM["Capa de Dominio (domain/)"]
+            ENT["Entidades y Value Objects (Product, Customer, Transaction, Delivery, MoneyCents, ShippingAddress)"]
+            ERR["Errores de Dominio y Maquina de Estados (Result ok/err)"]
+        end
+    end
+
+    subgraph INFRA_OUT["Adaptadores de Salida (infrastructure/)"]
+        PRISMA["Prisma Repositories y PrismaSettlementAdapter ($transaction atomico)"]
+        GW_ADAPT["PaymentGatewayHttpAdapter (SHA-256 Integridad + timingSafeEqual)"]
+    end
+
+    subgraph EXT_OUT["Sistemas Externos"]
+        PG[("PostgreSQL 16 (RDS TLS / Docker)")]
+        GW_EXT["Pasarela de Pagos Externa (Sandbox API v1)"]
+    end
+
+    SPA --> GUARD
+    WH_SRC --> GUARD
+    SWAGGER --> GUARD
+    GUARD --> CTRL
+    CTRL --> UC
+    UC --> MAPPER
+    MAPPER -. "200/201/400/401/404/409/502" .-> CTRL
+
+    UC --> ENT
+    UC --> ERR
+    UC --> PORTS
+
+    PORTS --> PRISMA
+    PORTS --> GW_ADAPT
+
+    PRISMA --> PG
+    GW_ADAPT --> GW_EXT
+```
+
 ### Infraestructura en AWS (`infra/`)
 - Provisionada con **AWS CDK v2 (TypeScript)** en la región `us-east-2`:
   - **`CheckoutDatabaseStack-prod`:** Amazon RDS PostgreSQL 16 (`db.t4g.micro`, almacenamiento cifrado, `rds.force_ssl=1` obligatorio, credenciales administradas en AWS Secrets Manager).
