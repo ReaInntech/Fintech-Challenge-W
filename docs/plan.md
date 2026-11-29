@@ -480,8 +480,10 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 
 ### M8 — Final Security Audit & Spanish Documentation
 - **Branch:** `docs/readme-spanish`
+- **Spec:** `docs/specs/m8-security-audit-readme.md`
 - **Mini-tasks (Commits):**
-  - [ ] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
-  - [ ] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
+  - [x] `M8.0` — `docs(sdd): add M8 security audit and Spanish README specification`
+  - [x] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
+  - [x] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
 - **Verification Gate:** All Acceptance Criteria in Section 7 pass 100%; zero brand-name or secret leaks; all branches merged cleanly and pushed to public GitHub repository.
 
