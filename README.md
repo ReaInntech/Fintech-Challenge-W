@@ -1,4 +1,7 @@
-# NovaGear Store — Checkout de Pago con Tarjeta de Crédito (Full-Stack)
+# (M-1)ompi FullStack test - NovaGear Store — Checkout de Pago con Tarjeta de Crédito
+
+### Developer : Daniel Alberto Bernal
+### Telefono : +57 3106194086
 
 Aplicación full-stack de comercio electrónico enfocada en un flujo completo de compra y pago con tarjeta de crédito (5 pasos) integrado con una **pasarela de pagos externa en modo Sandbox**, con diseño **mobile-first** (referencia mínima **iPhone SE 2020 — 375 × 667 px**), resiliencia ante recargas del navegador (`F5`), arquitectura limpia en Backend y despliegue como infraestructura como código en **AWS CDK**.
 
