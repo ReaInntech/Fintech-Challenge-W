@@ -168,6 +168,9 @@ flowchart TB
 | **AWS Secrets Manager** | `CheckoutDatabaseStack-prod` | Genera, almacena y cifra las credenciales de PostgreSQL (`checkout/prod/db-credentials`), evitando contraseñas hardcodeadas en código o archivos de despliegue. |
 | **AWS IAM y CloudWatch Logs** | `CheckoutBackendStack-prod` | IAM otorga roles de servicio de mínimo privilegio a Lambda y CDK (lectura de secretos y escritura de logs); CloudWatch centraliza registros y diagnóstico de invocaciones en tiempo real. |
 
+> **Nota sobre seguridad de red y optimización de costos (VPC común vs. ejercicio de evaluación):**  
+> En un escenario de producción real, el acercamiento recomendado por seguridad es desplegar **AWS Lambda** y **Amazon RDS** dentro de una **VPC común en subredes privadas aisladas** (bloqueando todo acceso público a la base de datos) junto con un **NAT Gateway** / VPC Endpoints para la comunicación saliente hacia la pasarela de pagos. Dado que mantener un NAT Gateway conlleva costos fijos continuos en AWS y este repositorio corresponde a un ejercicio técnico no remunerado de validación de habilidades en modo Sandbox, se optó conscientemente por el enfoque actual para reducir costos, compensando el aislamiento de red con **TLS obligatorio (`rds.force_ssl=1` / `sslmode=require`)**, cifrado en reposo y credenciales gestionadas en **AWS Secrets Manager**.
+
 ---
 
 ## 2. Flujo de Compra Resiliente (5 Pasos)
