@@ -1,6 +1,15 @@
-# NovaGear Store — Checkout de Pago con Tarjeta de Crédito (Full-Stack)
+# (M-1)ompi FullStack test - NovaGear Store — Checkout de Pago con Tarjeta de Crédito
+
+### Developer : Daniel Alberto Bernal
+### Telefono : +57 3106194086
 
 Aplicación full-stack de comercio electrónico enfocada en un flujo completo de compra y pago con tarjeta de crédito (5 pasos) integrado con una **pasarela de pagos externa en modo Sandbox**, con diseño **mobile-first** (referencia mínima **iPhone SE 2020 — 375 × 667 px**), resiliencia ante recargas del navegador (`F5`), arquitectura limpia en Backend y despliegue como infraestructura como código en **AWS CDK**.
+
+> **Despliegue en vivo (AWS `us-east-2`):**
+> - **Aplicación Web (CloudFront HTTPS):** https://d2a1x887n4luf9.cloudfront.net
+> - **API REST (API Gateway + Lambda HTTPS):** https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api
+> - **Documentación Swagger Pública:** https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api/docs
+> - **Colección de Postman:** [`docs/postman_collection.json`](docs/postman_collection.json)
 
 ---
 
@@ -96,11 +105,71 @@ flowchart LR
     GW_ADAPT --> GW_EXT
 ```
 
-### Infraestructura en AWS (`infra/`)
-- Provisionada con **AWS CDK v2 (TypeScript)** en la región `us-east-2`:
+### Infraestructura como Código en AWS (`infra/`)
+- Provisionada con **AWS CDK v2 (TypeScript)** y **AWS CloudFormation** en la región **`us-east-2` (US East — Ohio)** a través de 3 stacks desacoplados:
   - **`CheckoutDatabaseStack-prod`:** Amazon RDS PostgreSQL 16 (`db.t4g.micro`, almacenamiento cifrado, `rds.force_ssl=1` obligatorio, credenciales administradas en AWS Secrets Manager).
-  - **`CheckoutBackendStack-prod`:** AWS Lambda (Node.js 22 `x86_64` con adaptador NestJS Serverless, sin costo de NAT Gateway) + Amazon API Gateway HTTP API (HTTPS).
+  - **`CheckoutBackendStack-prod`:** AWS Lambda (Node.js 22 `x86_64` con adaptador NestJS Serverless, sin costo de NAT Gateway) + Amazon API Gateway HTTP API (HTTPS) + CloudWatch Logs.
   - **`CheckoutFrontendStack-prod`:** Bucket S3 privado + distribución Amazon CloudFront con Origin Access Control (OAC), redirección HTTPS, fallback SPA y política de cabeceras de seguridad OWASP.
+
+#### Diagrama de Despliegue en AWS (`us-east-2`)
+
+```mermaid
+flowchart TB
+    USER["Usuario Final (Navegador Movil / Escritorio)"]
+    GW_EXT["Pasarela de Pagos Externa (Sandbox API v1 HTTPS)"]
+
+    subgraph AWS_GLOBAL["AWS Edge Global (HTTPS + OWASP Headers)"]
+        CF["Amazon CloudFront (HTTPS, Cabeceras OWASP, Fallback SPA 403/404 -> index.html)"]
+    end
+
+    subgraph AWS_REGION["AWS Region us-east-2 (Stacks CDK / CloudFormation)"]
+        subgraph FE_STACK["CheckoutFrontendStack-prod"]
+            S3[("Amazon S3 Bucket Privado (SPA dist/, SSE-S3 AES256, Acceso solo via OAC)")]
+        end
+
+        subgraph BE_STACK["CheckoutBackendStack-prod"]
+            APIGW["Amazon API Gateway (HTTP API v2 HTTPS, /api y /api/docs)"]
+            LAMBDA["AWS Lambda (Node.js 22 x86_64, NestJS + Prisma Linux Engine, 118 MB)"]
+            CW["Amazon CloudWatch Logs (Trazas y metricas de ejecucion)"]
+            IAM["AWS IAM (Execution Role de minimo privilegio)"]
+        end
+
+        subgraph DB_STACK["CheckoutDatabaseStack-prod"]
+            SM["AWS Secrets Manager (Credenciales DB generadas y cifradas)"]
+            RDS[("Amazon RDS PostgreSQL 16 (db.t4g.micro, Storage cifrado, rds.force_ssl=1)")]
+        end
+    end
+
+    USER -- "1. GET SPA (HTTPS)" --> CF
+    CF -- "Origin Access Control (OAC)" --> S3
+
+    USER -- "2. Tokenizacion directa (Public Key, sin pasar por Backend)" --> GW_EXT
+    USER -- "3. API REST /api/* (HTTPS + CORS bloqueado a CloudFront)" --> APIGW
+    GW_EXT -. "4. Webhook asincrono (POST /api/webhooks/payment + SHA-256)" .-> APIGW
+
+    APIGW --> LAMBDA
+    LAMBDA -- "5. Cobro y consulta (Private Key + firma SHA-256)" --> GW_EXT
+    LAMBDA -- "6. SQL parametrizado via Prisma (sslmode=require)" --> RDS
+    LAMBDA -. "Resuelve DATABASE_URL segura" .-> SM
+    LAMBDA -. "Logs estructurados" .-> CW
+    IAM -. "Permisos de ejecucion y lectura de secretos" .-> LAMBDA
+```
+
+#### Servicios AWS utilizados y cómo funcionan en el proyecto
+
+| Servicio AWS | Stack / Capa | Rol y funcionamiento |
+| :--- | :--- | :--- |
+| **AWS CDK v2 + CloudFormation** | `infra/` | Define toda la infraestructura en TypeScript versionado, sintetiza plantillas deterministas y despliega/actualiza los 3 stacks de forma reproducible (`./scripts/deploy-aws.sh`). |
+| **Amazon S3 (Privado)** | `CheckoutFrontendStack-prod` | Almacena el bundle estático compilado de React/Vite (`frontend/dist/`) con bloqueo total de acceso público y cifrado en reposo (`AES256`). |
+| **Amazon CloudFront + OAC** | `CheckoutFrontendStack-prod` | Distribuye la SPA globalmente por HTTPS (`https://d2a1x887n4luf9.cloudfront.net`), autentica las lecturas privadas contra S3 mediante **Origin Access Control (OAC)**, inyecta cabeceras OWASP (`HSTS`, `CSP`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`) y redirige errores `403`/`404` a `/index.html` para soporte SPA. |
+| **Amazon API Gateway (HTTP API v2)** | `CheckoutBackendStack-prod` | Expone la API REST (`/api/*`) y Swagger público (`/api/docs`) bajo HTTPS administrado, enrutando cada solicitud al handler serverless de NestJS. |
+| **AWS Lambda (Node.js 22 `x86_64`)** | `CheckoutBackendStack-prod` | Ejecuta el Backend NestJS + Prisma bajo demanda (`118 MB` tras poda verificada del bundle). Opera fuera de VPC para salida HTTPS directa hacia la pasarela externa con **$0 de NAT Gateway**, conectándose a RDS exclusivamente sobre TLS (`sslmode=require`) y con `CORS_ALLOWED_ORIGINS` bloqueado al dominio exacto de CloudFront. |
+| **Amazon RDS PostgreSQL 16** | `CheckoutDatabaseStack-prod` | Base de datos relacional administrada (`db.t4g.micro`) con almacenamiento cifrado y parámetro `rds.force_ssl=1` que rechaza cualquier conexión sin TLS. Persiste productos, clientes, transacciones y envíos con transacciones atómicas ACID. |
+| **AWS Secrets Manager** | `CheckoutDatabaseStack-prod` | Genera, almacena y cifra las credenciales de PostgreSQL (`checkout/prod/db-credentials`), evitando contraseñas hardcodeadas en código o archivos de despliegue. |
+| **AWS IAM y CloudWatch Logs** | `CheckoutBackendStack-prod` | IAM otorga roles de servicio de mínimo privilegio a Lambda y CDK (lectura de secretos y escritura de logs); CloudWatch centraliza registros y diagnóstico de invocaciones en tiempo real. |
+
+> **Nota sobre seguridad de red y optimización de costos (VPC común vs. ejercicio de evaluación):**  
+> En un escenario de producción real, el acercamiento recomendado por seguridad es desplegar **AWS Lambda** y **Amazon RDS** dentro de una **VPC común en subredes privadas aisladas** (bloqueando todo acceso público a la base de datos) junto con un **NAT Gateway** / VPC Endpoints para la comunicación saliente hacia la pasarela de pagos. Dado que mantener un NAT Gateway conlleva costos fijos continuos en AWS y este repositorio corresponde a un ejercicio técnico no remunerado de validación de habilidades en modo Sandbox, se optó conscientemente por el enfoque actual para reducir costos, compensando el aislamiento de red con **TLS obligatorio (`rds.force_ssl=1` / `sslmode=require`)**, cifrado en reposo y credenciales gestionadas en **AWS Secrets Manager**.
 
 ---
 
@@ -336,7 +405,16 @@ Adicionalmente, el flujo completo contra la pasarela Sandbox en vivo y el Backen
 | **Backend API REST (Lambda + HTTP API)** | `CheckoutBackendStack-prod` | Activo | https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api |
 | **Documentación Swagger Pública** | `CheckoutBackendStack-prod` | Activo | https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api/docs |
 | **Health Check API + BD** | `CheckoutBackendStack-prod` | Activo | https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api/health |
-| **Frontend SPA (S3 + CloudFront OAC)** | `CheckoutFrontendStack-prod` | Pendiente verificación AWS Support | Stack CDK sintetizado y verificado con pruebas (`infra/test/stacks.spec.ts`); listo para publicar la URL HTTPS `https://<dist>.cloudfront.net` ejecutando `./scripts/deploy-aws.sh` en cuanto AWS Support habilite la creación de distribuciones CloudFront en la cuenta. |
+| **Frontend SPA (S3 + CloudFront OAC)** | `CheckoutFrontendStack-prod` | Activo | https://d2a1x887n4luf9.cloudfront.net *(HTTPS obligatorio, cabeceras OWASP, fallback SPA y CORS del Backend bloqueado exactamente a este origen)* |
+
+### Tarjetas de Prueba (Ambiente Sandbox)
+
+Para probar el flujo completo de pago directamente en la aplicación desplegada (sin cobros reales), usa cualquiera de las siguientes tarjetas de prueba con una fecha futura (ej. `12/29`) y cualquier CVC de 3 dígitos (ej. `123`):
+
+| Número de tarjeta | Franquicia | Resultado esperado en Sandbox |
+| :--- | :---: | :--- |
+| `4242 4242 4242 4242` | **Visa** | **APROBADO (`APPROVED`)** — descuenta inventario atómicamente y genera registro de envío (`ASIGNADO`) |
+| `4111 1111 1111 1111` | **Visa** | **RECHAZADO (`DECLINED`)** — muestra motivo de rechazo y mantiene el inventario intacto |
 
 ---
 
@@ -407,12 +485,12 @@ cp infra/.env.example infra/.env   # completar variables
 
 | Criterio | Estado | Cómo se cumple en esta implementación |
 | :--- | :---: | :--- |
-| **README completado correctamente** | `[x]` | Documentación completa en español con arquitectura, flujo de 5 pasos, diagrama ER en Mermaid, URL pública de Swagger, enlace a colección Postman, tablas de cobertura Jest (`>80%`), controles OWASP, despliegue en AWS y guía local/cloud (sin menciones de marca (M*-1)OMPI ni credenciales). |
+| **README completado correctamente** | `[x]` | Documentación completa en español con arquitectura, flujo de 5 pasos, diagrama ER en Mermaid, galería de pantallas, URL pública de la aplicación y Swagger, enlace a colección Postman, tablas de cobertura Jest (`>80%`), controles OWASP, despliegue en AWS y guía local/cloud (sin menciones de marca externa ni credenciales). |
 | **Imágenes rápidas y sin desbordamientos UI/UX** | `[x]` | 5 ilustraciones SVG locales ultraligeras (`454 B` – `1.5 KB`) con `loading="lazy"`, contenedores acotados (`height: 11rem; object-fit: contain; overflow: hidden`) y miniaturas `52×52` con `flex-shrink: 0` en el Backdrop, evitando CLS y desbordamientos en móvil y escritorio. |
-| **Funcionalidad completa del flujo de pago con tarjeta (5 pasos)** | `[x]` | Catálogo con stock en vivo → Modal de tarjeta y envío (validaciones en tiempo real Luhn/`MM/AA`/CVC, detección Visa/MasterCard, UX, mercado Colombia no COP,  `+57` fijo, 33 departamentos, país bloqueado) → Resumen Material Backdrop → Pago real en Sandbox con liquidación atómica de inventario + creación de `Delivery` → Retorno al catálogo con stock actualizado y resiliencia ante `F5` en todos los pasos (`ADR-028`). |
+| **Funcionalidad completa del flujo de pago con tarjeta (5 pasos)** | `[x]` | Catálogo con stock en vivo → Modal de tarjeta y envío (validaciones en tiempo real Luhn/`MM/AA`/CVC, detección Visa/MasterCard, UX localizada en español para Colombia con `+57` fijo, 33 departamentos, país bloqueado y términos fijos sobre los botones) → Resumen Material Backdrop → Pago real en Sandbox con liquidación atómica de inventario + creación de `Delivery` → Retorno al catálogo con stock actualizado y resiliencia ante `F5` en todos los pasos (`ADR-028`). |
 | **API REST funcionando correctamente** | `[x]` | 12 endpoints REST en NestJS + Prisma/PostgreSQL con semántica HTTP correcta (`200/201/400/401/404/409/502`), totales autoritativos en centavos COP (`BigInt`), firma SHA-256, polling acotado + sincronización bajo demanda + webhook verificado con `timingSafeEqual`, prevención de sobreventa y cobros duplicados (`409`), Swagger público (`/api/docs`) y colección Postman. |
 | **Cobertura >80% con pruebas unitarias (Backend y Frontend)** | `[x]` | Pruebas escritas con **Jest** y validadas en CI: **Backend** `96.24%` Stmts / `82.89%` Branches / `98.86%` Funcs / `96.12%` Lines (77 tests); **Frontend** `98.38%` Stmts / `95.38%` Branches / `100.00%` Funcs / `98.35%` Lines (60 tests); más 4 pruebas de aserciones CDK en `infra/`. |
-| **App y API desplegados en la nube (AWS)** | `[~]` | Backend (`CheckoutBackendStack-prod`: Lambda + API Gateway HTTPS + Swagger) y Base de Datos (`CheckoutDatabaseStack-prod`: RDS PostgreSQL 16 TLS) activos y verificados en vivo en AWS `us-east-2`. `CheckoutFrontendStack-prod` (S3 privado + CloudFront OAC) está definido, sintetizado y probado con AWS CDK, pendiente únicamente de la aprobación de cuenta CloudFront por AWS Support para publicar su URL HTTPS con `./scripts/deploy-aws.sh`. |
+| **App y API desplegados en la nube (AWS)** | `[x]` | Los 3 stacks CDK activos y verificados en vivo en AWS `us-east-2`: **Frontend SPA** en CloudFront HTTPS (`https://d2a1x887n4luf9.cloudfront.net`), **Backend API + Swagger** en Lambda/API Gateway HTTPS (`https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api/docs`) y **PostgreSQL 16 TLS** en Amazon RDS, con CORS bloqueado al origen de CloudFront. |
 | **[Bonus] Alineación OWASP, HTTPS y cabeceras de seguridad** | `[x]` | HTTPS obligatorio, Helmet verificado en vivo (`HSTS preload`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP`), `ValidationPipe` estricto, `@nestjs/throttler`, Prisma parametrizado, RDS `rds.force_ssl=1`, tokenización directa desde el navegador (cero PAN/CVC en Redux/storage/Backend/BD) y escaneo de secretos en CI. |
 | **[Bonus] Diseño responsive y multi-navegador** | `[x]` | Enfoque **mobile-first** validado contra viewport **iPhone SE 2020 (`375×667`)** hasta escritorio, usando Flexbox/CSS Grid estándar, modal tipo bottom-sheet en móvil y centrado en escritorio, sin overflow horizontal. |
 | **[Bonus] Habilidades CSS** | `[x]` | Metodología **BEM** (`bloque__elemento--modificador`) por componente combinada con CSS custom properties y tokens Tailwind, patrón Material Backdrop (`PaymentSummaryBackdrop.css`), addon integrado `+57` y footer fijo con términos anclados. |
