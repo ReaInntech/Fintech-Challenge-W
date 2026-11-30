@@ -105,11 +105,68 @@ flowchart LR
     GW_ADAPT --> GW_EXT
 ```
 
-### Infraestructura en AWS (`infra/`)
-- Provisionada con **AWS CDK v2 (TypeScript)** en la región `us-east-2`:
+### Infraestructura como Código en AWS (`infra/`)
+- Provisionada con **AWS CDK v2 (TypeScript)** y **AWS CloudFormation** en la región **`us-east-2` (US East — Ohio)** a través de 3 stacks desacoplados:
   - **`CheckoutDatabaseStack-prod`:** Amazon RDS PostgreSQL 16 (`db.t4g.micro`, almacenamiento cifrado, `rds.force_ssl=1` obligatorio, credenciales administradas en AWS Secrets Manager).
-  - **`CheckoutBackendStack-prod`:** AWS Lambda (Node.js 22 `x86_64` con adaptador NestJS Serverless, sin costo de NAT Gateway) + Amazon API Gateway HTTP API (HTTPS).
+  - **`CheckoutBackendStack-prod`:** AWS Lambda (Node.js 22 `x86_64` con adaptador NestJS Serverless, sin costo de NAT Gateway) + Amazon API Gateway HTTP API (HTTPS) + CloudWatch Logs.
   - **`CheckoutFrontendStack-prod`:** Bucket S3 privado + distribución Amazon CloudFront con Origin Access Control (OAC), redirección HTTPS, fallback SPA y política de cabeceras de seguridad OWASP.
+
+#### Diagrama de Despliegue en AWS (`us-east-2`)
+
+```mermaid
+flowchart TB
+    USER["Usuario Final (Navegador Movil / Escritorio)"]
+    GW_EXT["Pasarela de Pagos Externa (Sandbox API v1 HTTPS)"]
+
+    subgraph AWS_GLOBAL["AWS Edge Global (HTTPS + OWASP Headers)"]
+        CF["Amazon CloudFront (HTTPS, Cabeceras OWASP, Fallback SPA 403/404 -> index.html)"]
+    end
+
+    subgraph AWS_REGION["AWS Region us-east-2 (Stacks CDK / CloudFormation)"]
+        subgraph FE_STACK["CheckoutFrontendStack-prod"]
+            S3[("Amazon S3 Bucket Privado (SPA dist/, SSE-S3 AES256, Acceso solo via OAC)")]
+        end
+
+        subgraph BE_STACK["CheckoutBackendStack-prod"]
+            APIGW["Amazon API Gateway (HTTP API v2 HTTPS, /api y /api/docs)"]
+            LAMBDA["AWS Lambda (Node.js 22 x86_64, NestJS + Prisma Linux Engine, 118 MB)"]
+            CW["Amazon CloudWatch Logs (Trazas y metricas de ejecucion)"]
+            IAM["AWS IAM (Execution Role de minimo privilegio)"]
+        end
+
+        subgraph DB_STACK["CheckoutDatabaseStack-prod"]
+            SM["AWS Secrets Manager (Credenciales DB generadas y cifradas)"]
+            RDS[("Amazon RDS PostgreSQL 16 (db.t4g.micro, Storage cifrado, rds.force_ssl=1)")]
+        end
+    end
+
+    USER -- "1. GET SPA (HTTPS)" --> CF
+    CF -- "Origin Access Control (OAC)" --> S3
+
+    USER -- "2. Tokenizacion directa (Public Key, sin pasar por Backend)" --> GW_EXT
+    USER -- "3. API REST /api/* (HTTPS + CORS bloqueado a CloudFront)" --> APIGW
+    GW_EXT -. "4. Webhook asincrono (POST /api/webhooks/payment + SHA-256)" .-> APIGW
+
+    APIGW --> LAMBDA
+    LAMBDA -- "5. Cobro y consulta (Private Key + firma SHA-256)" --> GW_EXT
+    LAMBDA -- "6. SQL parametrizado via Prisma (sslmode=require)" --> RDS
+    LAMBDA -. "Resuelve DATABASE_URL segura" .-> SM
+    LAMBDA -. "Logs estructurados" .-> CW
+    IAM -. "Permisos de ejecucion y lectura de secretos" .-> LAMBDA
+```
+
+#### Servicios AWS utilizados y cómo funcionan en el proyecto
+
+| Servicio AWS | Stack / Capa | Rol y funcionamiento |
+| :--- | :--- | :--- |
+| **AWS CDK v2 + CloudFormation** | `infra/` | Define toda la infraestructura en TypeScript versionado, sintetiza plantillas deterministas y despliega/actualiza los 3 stacks de forma reproducible (`./scripts/deploy-aws.sh`). |
+| **Amazon S3 (Privado)** | `CheckoutFrontendStack-prod` | Almacena el bundle estático compilado de React/Vite (`frontend/dist/`) con bloqueo total de acceso público y cifrado en reposo (`AES256`). |
+| **Amazon CloudFront + OAC** | `CheckoutFrontendStack-prod` | Distribuye la SPA globalmente por HTTPS (`https://d2a1x887n4luf9.cloudfront.net`), autentica las lecturas privadas contra S3 mediante **Origin Access Control (OAC)**, inyecta cabeceras OWASP (`HSTS`, `CSP`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`) y redirige errores `403`/`404` a `/index.html` para soporte SPA. |
+| **Amazon API Gateway (HTTP API v2)** | `CheckoutBackendStack-prod` | Expone la API REST (`/api/*`) y Swagger público (`/api/docs`) bajo HTTPS administrado, enrutando cada solicitud al handler serverless de NestJS. |
+| **AWS Lambda (Node.js 22 `x86_64`)** | `CheckoutBackendStack-prod` | Ejecuta el Backend NestJS + Prisma bajo demanda (`118 MB` tras poda verificada del bundle). Opera fuera de VPC para salida HTTPS directa hacia la pasarela externa con **$0 de NAT Gateway**, conectándose a RDS exclusivamente sobre TLS (`sslmode=require`) y con `CORS_ALLOWED_ORIGINS` bloqueado al dominio exacto de CloudFront. |
+| **Amazon RDS PostgreSQL 16** | `CheckoutDatabaseStack-prod` | Base de datos relacional administrada (`db.t4g.micro`) con almacenamiento cifrado y parámetro `rds.force_ssl=1` que rechaza cualquier conexión sin TLS. Persiste productos, clientes, transacciones y envíos con transacciones atómicas ACID. |
+| **AWS Secrets Manager** | `CheckoutDatabaseStack-prod` | Genera, almacena y cifra las credenciales de PostgreSQL (`checkout/prod/db-credentials`), evitando contraseñas hardcodeadas en código o archivos de despliegue. |
+| **AWS IAM y CloudWatch Logs** | `CheckoutBackendStack-prod` | IAM otorga roles de servicio de mínimo privilegio a Lambda y CDK (lectura de secretos y escritura de logs); CloudWatch centraliza registros y diagnóstico de invocaciones en tiempo real. |
 
 ---
 
