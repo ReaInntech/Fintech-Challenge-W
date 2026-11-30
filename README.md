@@ -344,6 +344,15 @@ Adicionalmente, el flujo completo contra la pasarela Sandbox en vivo y el Backen
 | **Health Check API + BD** | `CheckoutBackendStack-prod` | Activo | https://oawu0wl0a1.execute-api.us-east-2.amazonaws.com/api/health |
 | **Frontend SPA (S3 + CloudFront OAC)** | `CheckoutFrontendStack-prod` | Activo | https://d2a1x887n4luf9.cloudfront.net *(HTTPS obligatorio, cabeceras OWASP, fallback SPA y CORS del Backend bloqueado exactamente a este origen)* |
 
+### Tarjetas de Prueba (Ambiente Sandbox)
+
+Para probar el flujo completo de pago directamente en la aplicación desplegada (sin cobros reales), usa cualquiera de las siguientes tarjetas de prueba con una fecha futura (ej. `12/29`) y cualquier CVC de 3 dígitos (ej. `123`):
+
+| Número de tarjeta | Franquicia | Resultado esperado en Sandbox |
+| :--- | :---: | :--- |
+| `4242 4242 4242 4242` | **Visa** | **APROBADO (`APPROVED`)** — descuenta inventario atómicamente y genera registro de envío (`ASIGNADO`) |
+| `4111 1111 1111 1111` | **Visa** | **RECHAZADO (`DECLINED`)** — muestra motivo de rechazo y mantiene el inventario intacto |
+
 ---
 
 ## 8. Instalación y Ejecución Local
