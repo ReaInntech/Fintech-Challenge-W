@@ -90,6 +90,7 @@ describe('Query Use Cases', () => {
     currency: 'COP',
     baseFeeInCents: 300000,
     deliveryFeeInCents: 1200000,
+    vatRatePercent: 19,
     pollAttempts: 5,
     pollIntervalMs: 0,
   };
@@ -109,6 +110,7 @@ describe('Query Use Cases', () => {
       expect(result.value.fees).toEqual({
         baseFeeInCents: 300000,
         deliveryFeeInCents: 1200000,
+        vatRatePercent: 19,
         currency: 'COP',
       });
     }

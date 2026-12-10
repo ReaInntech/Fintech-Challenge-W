@@ -14,6 +14,7 @@ function buildConfig(): AppConfig {
       currency: 'COP',
       baseFeeInCents: 300000,
       deliveryFeeInCents: 1200000,
+      vatRatePercent: 19,
       pollAttempts: 3,
       pollIntervalMs: 0,
     },

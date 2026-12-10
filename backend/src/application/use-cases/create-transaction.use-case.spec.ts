@@ -55,6 +55,7 @@ describe('CreateTransactionUseCase', () => {
     currency: 'COP',
     baseFeeInCents: 300000,
     deliveryFeeInCents: 1200000,
+    vatRatePercent: 19,
     pollAttempts: 3,
     pollIntervalMs: 0,
   };
@@ -98,6 +99,7 @@ describe('CreateTransactionUseCase', () => {
           customerId: input.customerId,
           quantity: input.quantity,
           productAmountInCents: input.productAmountInCents,
+          vatAmountInCents: input.vatAmountInCents,
           baseFeeInCents: input.baseFeeInCents,
           deliveryFeeInCents: input.deliveryFeeInCents,
           totalAmountInCents: input.totalAmountInCents,
@@ -128,9 +130,10 @@ describe('CreateTransactionUseCase', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.value.productAmountInCents.cents).toBe(20000000);
+      expect(result.value.vatAmountInCents.cents).toBe(3800000);
       expect(result.value.baseFeeInCents.cents).toBe(300000);
       expect(result.value.deliveryFeeInCents.cents).toBe(1200000);
-      expect(result.value.totalAmountInCents.cents).toBe(21500000);
+      expect(result.value.totalAmountInCents.cents).toBe(25300000);
       expect(result.value.reference).toMatch(/^TXN-\d{8}-[0-9A-F]{8}$/);
       expect(result.value.status).toBe('PENDING');
     }
