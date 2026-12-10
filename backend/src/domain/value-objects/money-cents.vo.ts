@@ -10,6 +10,10 @@ export class MoneyCents {
     this.cents = cents;
   }
 
+  public static zero(): MoneyCents {
+    return new MoneyCents(0);
+  }
+
   public static create(cents: number): Result<MoneyCents, ValidationError> {
     if (!Number.isSafeInteger(cents) || cents < 0) {
       return err(
@@ -45,6 +49,18 @@ export class MoneyCents {
     }
     const product = this.toBigInt() * BigInt(factor);
     return MoneyCents.fromBigInt(product);
+  }
+
+  public percentage(ratePercent: number): Result<MoneyCents, ValidationError> {
+    if (!Number.isSafeInteger(ratePercent) || ratePercent < 0 || ratePercent > 100) {
+      return err(
+        new ValidationError('Percentage rate must be an integer between 0 and 100', {
+          ratePercent,
+        }),
+      );
+    }
+    const rounded = (this.toBigInt() * BigInt(ratePercent) + 50n) / 100n;
+    return MoneyCents.fromBigInt(rounded);
   }
 
   public equals(other: MoneyCents): boolean {

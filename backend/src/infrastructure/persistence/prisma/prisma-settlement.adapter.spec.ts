@@ -18,6 +18,7 @@ function makeTxRow(status: 'PENDING' | 'APPROVED' | 'DECLINED' = 'PENDING') {
     customerId: '33333333-3333-3333-3333-333333333333',
     quantity: 2,
     productAmountInCents: 31800000n,
+    vatAmountInCents: 0n,
     baseFeeInCents: 300000n,
     deliveryFeeInCents: 1200000n,
     totalAmountInCents: 33300000n,

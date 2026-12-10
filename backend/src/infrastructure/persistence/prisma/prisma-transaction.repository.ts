@@ -7,6 +7,7 @@ import {
 } from '../../../application/ports/outbound';
 import { Transaction } from '../../../domain/entities';
 import { DomainError, InvalidStateTransitionError, NotFoundError } from '../../../domain/errors';
+import { MoneyCents } from '../../../domain/value-objects';
 import { combineResults, err, ok, Result } from '../../../shared/rop';
 import { mapPrismaError } from './prisma-error.mapper';
 import { toDomainTransaction } from './prisma.mappers';
@@ -25,6 +26,7 @@ export class PrismaTransactionRepository implements TransactionRepositoryPort {
           customerId: input.customerId,
           quantity: input.quantity,
           productAmountInCents: input.productAmountInCents.toBigInt(),
+          vatAmountInCents: (input.vatAmountInCents ?? MoneyCents.zero()).toBigInt(),
           baseFeeInCents: input.baseFeeInCents.toBigInt(),
           deliveryFeeInCents: input.deliveryFeeInCents.toBigInt(),
           totalAmountInCents: input.totalAmountInCents.toBigInt(),

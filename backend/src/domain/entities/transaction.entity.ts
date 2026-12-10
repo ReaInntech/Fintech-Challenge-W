@@ -19,6 +19,7 @@ export interface TransactionProps {
   readonly customerId: string;
   readonly quantity: number;
   readonly productAmountInCents: MoneyCents;
+  readonly vatAmountInCents?: MoneyCents;
   readonly baseFeeInCents: MoneyCents;
   readonly deliveryFeeInCents: MoneyCents;
   readonly totalAmountInCents: MoneyCents;
@@ -50,6 +51,7 @@ export class Transaction {
   public readonly customerId: string;
   public readonly quantity: number;
   public readonly productAmountInCents: MoneyCents;
+  public readonly vatAmountInCents: MoneyCents;
   public readonly baseFeeInCents: MoneyCents;
   public readonly deliveryFeeInCents: MoneyCents;
   public readonly totalAmountInCents: MoneyCents;
@@ -64,13 +66,16 @@ export class Transaction {
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
 
-  private constructor(props: TransactionProps) {
+  private constructor(
+    props: Omit<TransactionProps, 'vatAmountInCents'> & { readonly vatAmountInCents: MoneyCents },
+  ) {
     this.id = props.id;
     this.reference = props.reference;
     this.productId = props.productId;
     this.customerId = props.customerId;
     this.quantity = props.quantity;
     this.productAmountInCents = props.productAmountInCents;
+    this.vatAmountInCents = props.vatAmountInCents;
     this.baseFeeInCents = props.baseFeeInCents;
     this.deliveryFeeInCents = props.deliveryFeeInCents;
     this.totalAmountInCents = props.totalAmountInCents;
@@ -107,7 +112,13 @@ export class Transaction {
       return err(new ValidationError('cardLastFour must contain exactly 4 digits'));
     }
 
-    const subtotalPlusBase = props.productAmountInCents.add(props.baseFeeInCents);
+    const vatAmountInCents = props.vatAmountInCents ?? MoneyCents.zero();
+
+    const productPlusVat = props.productAmountInCents.add(vatAmountInCents);
+    if (!productPlusVat.ok) {
+      return productPlusVat;
+    }
+    const subtotalPlusBase = productPlusVat.value.add(props.baseFeeInCents);
     if (!subtotalPlusBase.ok) {
       return subtotalPlusBase;
     }
@@ -118,12 +129,17 @@ export class Transaction {
     if (!expectedTotal.value.equals(props.totalAmountInCents)) {
       return err(
         new ValidationError(
-          'Transaction totalAmountInCents must equal productAmount + baseFee + deliveryFee',
+          'Transaction totalAmountInCents must equal productAmount + vatAmount + baseFee + deliveryFee',
         ),
       );
     }
 
-    return ok(new Transaction(props));
+    return ok(
+      new Transaction({
+        ...props,
+        vatAmountInCents,
+      }),
+    );
   }
 
   public canTransitionTo(nextStatus: TransactionStatus): boolean {
@@ -149,6 +165,7 @@ export class Transaction {
       customerId: this.customerId,
       quantity: this.quantity,
       productAmountInCents: this.productAmountInCents,
+      vatAmountInCents: this.vatAmountInCents,
       baseFeeInCents: this.baseFeeInCents,
       deliveryFeeInCents: this.deliveryFeeInCents,
       totalAmountInCents: this.totalAmountInCents,

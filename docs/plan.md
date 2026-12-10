@@ -495,7 +495,7 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
 - **Spec:** `docs/specs/m9-vat-iva-support.md`
 - **Mini-tasks (Commits):**
   - [x] `M9.0` — `docs(sdd): finalize M9 VAT (IVA 19%) spec, requirements update, plan, and ADR-029`
-  - [ ] `M9.1` — `feat(backend): add vat_amount_in_cents Prisma migration and MoneyCents/Transaction VAT domain support`
+  - [x] `M9.1` — `feat(backend): add vat_amount_in_cents Prisma migration and MoneyCents/Transaction VAT domain support`
   - [ ] `M9.2` — `feat(backend): compute 19% VAT in checkout use cases and expose vatRatePercent/vatAmountInCents in REST API`
   - [ ] `M9.3` — `test(backend): update and expand unit tests for 19% VAT calculation, rounding, and legacy transaction compatibility`
   - [ ] `M9.4` — `feat(frontend): display 19% VAT breakdown across checkout steps, transaction status, and Storybook stories`
