@@ -86,7 +86,19 @@ export class CreateTransactionUseCase {
         return productAmountResult;
       }
 
-      const subtotalWithBase = productAmountResult.value.add(baseFeeResult.value);
+      const vatAmountResult = productAmountResult.value.percentage(
+        this.checkoutConfig.vatRatePercent,
+      );
+      if (!vatAmountResult.ok) {
+        return vatAmountResult;
+      }
+
+      const productWithVat = productAmountResult.value.add(vatAmountResult.value);
+      if (!productWithVat.ok) {
+        return productWithVat;
+      }
+
+      const subtotalWithBase = productWithVat.value.add(baseFeeResult.value);
       if (!subtotalWithBase.ok) {
         return subtotalWithBase;
       }
@@ -109,6 +121,7 @@ export class CreateTransactionUseCase {
           customerId: customer.id,
           quantity: command.quantity,
           productAmountInCents: productAmountResult.value,
+          vatAmountInCents: vatAmountResult.value,
           baseFeeInCents: baseFeeResult.value,
           deliveryFeeInCents: deliveryFeeResult.value,
           totalAmountInCents: totalAmountResult.value,

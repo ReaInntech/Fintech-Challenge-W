@@ -128,6 +128,7 @@ describe('ProcessPaymentUseCase', () => {
     currency: 'COP',
     baseFeeInCents: 300000,
     deliveryFeeInCents: 1200000,
+    vatRatePercent: 19,
     pollAttempts: 2,
     pollIntervalMs: 0,
   };

@@ -17,7 +17,12 @@ export class ProductsController {
   @ApiResponse({ status: 200, description: 'Product catalog with live stock' })
   public async findAll(): Promise<{
     items: ProductResponseDto[];
-    fees: { baseFeeInCents: number; deliveryFeeInCents: number; currency: 'COP' };
+    fees: {
+      baseFeeInCents: number;
+      deliveryFeeInCents: number;
+      vatRatePercent: number;
+      currency: 'COP';
+    };
   }> {
     const output = unwrapResultOrThrow(await this.getProductsUseCase.execute());
     return {

@@ -20,6 +20,7 @@ describe('loadAppConfig', () => {
       currency: 'COP',
       baseFeeInCents: 300000,
       deliveryFeeInCents: 1200000,
+      vatRatePercent: 19,
       pollAttempts: 5,
       pollIntervalMs: 1500,
     });

@@ -28,6 +28,7 @@ export interface TransactionResponseDto {
   readonly customerId: string;
   readonly quantity: number;
   readonly productAmountInCents: number;
+  readonly vatAmountInCents: number;
   readonly baseFeeInCents: number;
   readonly deliveryFeeInCents: number;
   readonly totalAmountInCents: number;
@@ -97,6 +98,7 @@ export function serializeTransaction(transaction: Transaction): TransactionRespo
     customerId: transaction.customerId,
     quantity: transaction.quantity,
     productAmountInCents: transaction.productAmountInCents.cents,
+    vatAmountInCents: transaction.vatAmountInCents.cents,
     baseFeeInCents: transaction.baseFeeInCents.cents,
     deliveryFeeInCents: transaction.deliveryFeeInCents.cents,
     totalAmountInCents: transaction.totalAmountInCents.cents,

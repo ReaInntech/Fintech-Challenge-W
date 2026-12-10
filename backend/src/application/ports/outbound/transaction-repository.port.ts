@@ -9,6 +9,7 @@ export interface CreateTransactionInput {
   readonly customerId: string;
   readonly quantity: number;
   readonly productAmountInCents: MoneyCents;
+  readonly vatAmountInCents?: MoneyCents;
   readonly baseFeeInCents: MoneyCents;
   readonly deliveryFeeInCents: MoneyCents;
   readonly totalAmountInCents: MoneyCents;

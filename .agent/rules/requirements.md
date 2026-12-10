@@ -39,19 +39,20 @@ Full-stack e-commerce checkout onboarding application (Frontend SPA + Backend RE
 3. **Step 3 — Payment Summary (Backdrop Component):**
    - Display a Material-style **Backdrop** showing the full cost breakdown in COP:
      - Product amount (unit price × quantity)
+     - VAT / IVA (19% applied exclusively to the product amount; not applied to base fee or delivery fee)
      - Base fee (always applied)
      - Delivery fee
      - Total amount
    - Include a final **Pay** button.
 4. **Step 4 — Payment Processing & Final Status:**
    - When the user clicks **Pay**:
-     1. Frontend tokenizes the card directly against the Payment Gateway using the public key (raw PAN/CVC never touch our Backend).
-     2. Backend creates a transaction in `PENDING` status (validating stock and computing authoritative totals in COP cents) and returns a unique transaction reference/number.
-     3. Backend computes the SHA-256 integrity signature, executes the payment against the Payment Gateway Sandbox API, and resolves final status via bounded polling (plus on-demand `GET` sync and verified webhook support).
+     1. Frontend tokenizes the card directly against the Payment Gateway using the public key (raw PAN/CVC never touch our Backend), while displaying VAT-inclusive product pricing before tokenization.
+     2. Backend creates a transaction in `PENDING` status (validating stock and computing authoritative product amount, 19% VAT on products, fees, and total in COP cents, persisting `vat_amount_in_cents` in `transactions`) and returns a unique transaction reference/number.
+     3. Backend computes the SHA-256 integrity signature over the VAT-inclusive total, executes the payment against the Payment Gateway Sandbox API, and resolves final status via bounded polling (plus on-demand `GET` sync and verified webhook support).
      4. Once the payment succeeds or fails:
         - Update the transaction status and gateway reference/result in the Backend.
         - If approved: create/assign the **Delivery** record for the customer and decrement the **Product stock** atomically in a single DB transaction.
-   - Display the final transaction status screen (approved or declined/error with transaction reference and summary).
+   - Display the final transaction status screen (approved or declined/error with transaction reference, persisted VAT paid, and summary).
 5. **Step 5 — Return to Product Page:**
    - Redirect back to the product page displaying the updated live stock count.
 
@@ -81,7 +82,7 @@ Full-stack e-commerce checkout onboarding application (Frontend SPA + Backend RE
   - Seed database with 4–6 dummy products on startup/seed script (no endpoint needed to create new products).
 - **API Design & Validations:**
   - Endpoints covering **products/stock**, **transactions**, **customers**, **deliveries**, and **payment webhooks** using proper HTTP semantics (methods, status codes, headers, idempotency).
-  - Real-life validations: stock availability check & atomic conditional decrement (prevent overselling), server-side price/fee/total calculation in COP integer cents, state transition guards (`PENDING` → `APPROVED` / `DECLINED` / `ERROR` / `VOIDED`), invalid payload rejection, gateway error/timeout handling.
+  - Real-life validations: stock availability check & atomic conditional decrement (prevent overselling), server-side price/VAT (19% on product subtotal)/fee/total calculation in COP integer cents, state transition guards (`PENDING` → `APPROVED` / `DECLINED` / `ERROR` / `VOIDED`), invalid payload rejection, gateway error/timeout handling.
   - Public **OpenAPI / Swagger** documentation at `/api/docs` and exported **Postman Collection** in `docs/postman_collection.json`.
 
 ### 4.3 Payment Gateway Integration (Sandbox Only)

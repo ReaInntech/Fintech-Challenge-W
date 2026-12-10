@@ -8,6 +8,7 @@ export interface ProductCatalogOutput {
   readonly fees: {
     readonly baseFeeInCents: number;
     readonly deliveryFeeInCents: number;
+    readonly vatRatePercent: number;
     readonly currency: 'COP';
   };
 }
@@ -25,6 +26,7 @@ export class GetProductsUseCase {
       fees: {
         baseFeeInCents: this.checkoutConfig.baseFeeInCents,
         deliveryFeeInCents: this.checkoutConfig.deliveryFeeInCents,
+        vatRatePercent: this.checkoutConfig.vatRatePercent,
         currency: this.checkoutConfig.currency,
       },
     }));

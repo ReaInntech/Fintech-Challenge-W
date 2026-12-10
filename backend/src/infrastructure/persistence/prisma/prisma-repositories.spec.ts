@@ -42,6 +42,7 @@ const TX_ROW = {
   customerId: CUSTOMER_ROW.id,
   quantity: 1,
   productAmountInCents: 28900000n,
+  vatAmountInCents: 0n,
   baseFeeInCents: 300000n,
   deliveryFeeInCents: 1200000n,
   totalAmountInCents: 30400000n,

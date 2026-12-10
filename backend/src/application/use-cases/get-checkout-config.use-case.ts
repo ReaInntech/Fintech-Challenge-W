@@ -6,6 +6,7 @@ export interface CheckoutConfigOutput {
   readonly currency: 'COP';
   readonly baseFeeInCents: number;
   readonly deliveryFeeInCents: number;
+  readonly vatRatePercent: number;
   readonly acceptanceToken: string;
   readonly acceptancePermalink: string;
   readonly personalDataAuthToken: string | null;
@@ -24,6 +25,7 @@ export class GetCheckoutConfigUseCase {
       currency: this.checkoutConfig.currency,
       baseFeeInCents: this.checkoutConfig.baseFeeInCents,
       deliveryFeeInCents: this.checkoutConfig.deliveryFeeInCents,
+      vatRatePercent: this.checkoutConfig.vatRatePercent,
       acceptanceToken: acceptance.acceptanceToken,
       acceptancePermalink: acceptance.acceptancePermalink,
       personalDataAuthToken: acceptance.personalDataAuthToken,

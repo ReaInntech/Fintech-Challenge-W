@@ -145,6 +145,7 @@ erDiagram
         uuid customerId FK
         int quantity
         bigint productAmountInCents
+        bigint vatAmountInCents "default 0 (19% on productAmount)"
         bigint baseFeeInCents
         bigint deliveryFeeInCents
         bigint totalAmountInCents
@@ -244,7 +245,7 @@ sequenceDiagram
     FE->>ST: sessionStorage: save opaque cardToken (15m TTL) + localStorage: step=PAYMENT_SUMMARY
 
     Note over User,ST: Step 3 — Material Backdrop Summary (F5 Refresh Resilient)
-    FE-->>User: Show COP breakdown (Product + Base Fee + Delivery Fee = Total)
+    FE-->>User: Show COP breakdown (Product + VAT 19% + Base Fee + Delivery Fee = Total)
     Note right of ST: On F5 reload, localStorage restores summary & sessionStorage restores valid cardToken
 
     Note over User,BE: Step 4 — Authoritative Transaction, SHA-256 Signature & Atomic Settlement
@@ -281,9 +282,11 @@ sequenceDiagram
 ### Pricing & Fee Rules (Server-Authoritative)
 - Currency: `COP` (integer cents).
 - `productAmountInCents = product.priceInCents * quantity`
+- `vatRatePercent = 19` (configurable via `VAT_RATE_PERCENT`, applied exclusively to `productAmountInCents`; fees are not taxed)
+- `vatAmountInCents = (productAmountInCents * vatRatePercent + 50) / 100` (`BigInt` half-up integer rounding in COP cents)
 - `baseFeeInCents = 300000` (COP $3,000 — always applied, configurable via env)
 - `deliveryFeeInCents = 1200000` (COP $12,000 — configurable via env)
-- `totalAmountInCents = productAmountInCents + baseFeeInCents + deliveryFeeInCents`
+- `totalAmountInCents = productAmountInCents + vatAmountInCents + baseFeeInCents + deliveryFeeInCents`
 
 ### Security & OWASP Controls
 - `helmet()` with explicit CSP, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
@@ -486,4 +489,17 @@ Each **Milestone (`Sub 0`, `M0`–`M8`)** corresponds to one feature branch merg
   - [x] `M8.1` — `chore(security): run confidentiality, secret hygiene, and OWASP header audit`
   - [x] `M8.2` — `docs(readme): write complete Spanish README with ER diagram, API docs, coverage, and live AWS URL`
 - **Verification Gate:** All Acceptance Criteria in Section 7 pass 100%; zero brand-name or secret leaks; all branches merged cleanly and pushed to public GitHub repository.
+
+### M9 — VAT (IVA 19%) Support
+- **Branch:** `feat/vat-iva-support`
+- **Spec:** `docs/specs/m9-vat-iva-support.md`
+- **Mini-tasks (Commits):**
+  - [x] `M9.0` — `docs(sdd): finalize M9 VAT (IVA 19%) spec, requirements update, plan, and ADR-029`
+  - [x] `M9.1` — `feat(backend): add vat_amount_in_cents Prisma migration and MoneyCents/Transaction VAT domain support`
+  - [x] `M9.2` — `feat(backend): compute 19% VAT in checkout use cases and expose vatRatePercent/vatAmountInCents in REST API`
+  - [ ] `M9.3` — `test(backend): update and expand unit tests for 19% VAT calculation, rounding, and legacy transaction compatibility`
+  - [ ] `M9.4` — `feat(frontend): display 19% VAT breakdown across checkout steps, transaction status, and Storybook stories`
+  - [ ] `M9.5` — `test(frontend): add unit and integration tests for VAT calculation and UI rendering`
+  - [ ] `M9.6` — `chore(infra): propagate VAT_RATE_PERCENT in BackendStack, update E2E script, Postman collection, and Spanish README`
+- **Verification Gate:** Prisma migration (`vat_amount_in_cents BIGINT NOT NULL DEFAULT 0`) runs cleanly with full legacy row compatibility; 19% product-only VAT computed authoritatively on Backend and matched to the exact cent on Frontend before tokenization and on final receipt; `lint`, `format:check`, `build`, `build-storybook`, `cdk synth`, and Jest `test:cov` (`> 80%`) pass across all packages; gateway `tax_in_cents` reporting explicitly tracked as deferred in `ADR-029`.
 

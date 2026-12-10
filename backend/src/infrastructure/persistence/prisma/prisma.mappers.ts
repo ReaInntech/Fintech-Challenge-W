@@ -51,6 +51,11 @@ export function toDomainTransaction(row: PrismaTransaction): Result<Transaction,
     return productAmount;
   }
 
+  const vatAmount = MoneyCents.fromBigInt(row.vatAmountInCents);
+  if (!vatAmount.ok) {
+    return vatAmount;
+  }
+
   const baseFee = MoneyCents.fromBigInt(row.baseFeeInCents);
   if (!baseFee.ok) {
     return baseFee;
@@ -94,6 +99,7 @@ export function toDomainTransaction(row: PrismaTransaction): Result<Transaction,
     customerId: row.customerId,
     quantity: row.quantity,
     productAmountInCents: productAmount.value,
+    vatAmountInCents: vatAmount.value,
     baseFeeInCents: baseFee.value,
     deliveryFeeInCents: deliveryFee.value,
     totalAmountInCents: totalAmount.value,

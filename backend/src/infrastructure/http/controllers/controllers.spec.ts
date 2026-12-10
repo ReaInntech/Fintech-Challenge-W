@@ -134,7 +134,12 @@ describe('HTTP Controllers, DTOs, Providers, and App Configurator', () => {
         execute: jest.fn().mockResolvedValue(
           ok({
             items: [product],
-            fees: { baseFeeInCents: 300000, deliveryFeeInCents: 1200000, currency: 'COP' },
+            fees: {
+              baseFeeInCents: 300000,
+              deliveryFeeInCents: 1200000,
+              vatRatePercent: 19,
+              currency: 'COP',
+            },
           }),
         ),
       } as unknown as GetProductsUseCase,
@@ -172,6 +177,7 @@ describe('HTTP Controllers, DTOs, Providers, and App Configurator', () => {
             currency: 'COP',
             baseFeeInCents: 300000,
             deliveryFeeInCents: 1200000,
+            vatRatePercent: 19,
             acceptanceToken: 'acc-1',
             acceptancePermalink: 'https://terms.invalid/a',
             personalDataAuthToken: null,
@@ -344,6 +350,7 @@ describe('HTTP Controllers, DTOs, Providers, and App Configurator', () => {
         currency: 'COP',
         baseFeeInCents: 300000,
         deliveryFeeInCents: 1200000,
+        vatRatePercent: 19,
         pollAttempts: 5,
         pollIntervalMs: 0,
       },
